@@ -1,0 +1,49 @@
+name: ManageMoney
+options:
+  bundleIdPrefix: com.hope
+  deploymentTarget:
+    iOS: "17.0"
+  xcodeVersion: "15.4"
+  defaultConfig: Debug
+
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    TARGETED_DEVICE_FAMILY: "1" # iPhone first
+    DEVELOPMENT_LANGUAGE: vi
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+
+targets:
+  ManageMoney:
+    type: application
+    platform: iOS
+    sources:
+      - path: ManageMoney
+        excludes:
+          - "Extensions/ExpenseWidget.swift"
+    info:
+      path: ManageMoney/Resources/Info.plist
+      properties:
+        CFBundleDisplayName: "ManageMoney"
+        CFBundleURLTypes:
+          - CFBundleURLSchemes:
+              - managemoney
+        UILaunchScreen: {}
+        NSFaceIDUsageDescription: "Sử dụng Face ID để bảo vệ dữ liệu tài chính cá nhân trên ManageMoney."
+        NSCameraUsageDescription: "Sử dụng Camera để chụp và quét hóa đơn chi tiêu."
+        NSPhotoLibraryUsageDescription: "Chọn ảnh hóa đơn từ thư viện để đính kèm vào giao dịch."
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.hope.managemoney
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+
+  ManageMoneyTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: ManageMoneyTests
+    dependencies:
+      - target: ManageMoney
