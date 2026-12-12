@@ -53,35 +53,78 @@ struct QuickEntrySheet: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            topHeaderBar
-
-            ScrollView(.vertical, showsIndicators: false) {
+        AdaptiveReader { metrics in
+            if metrics.isExpanded {
+                // Bố cục 2 nửa trái/phải khi mở màn hình gập: Trái = Nhập thông tin, Phải = Bàn phím số & Lưu (thuận 2 ngón cái, tránh nếp gấp giữa)
                 VStack(spacing: 0) {
-                    amountDisplaySection
-                    if txType == .transfer {
-                        transferWalletSection
-                    } else {
-                        categoryGridSection
-                    }
-                    quickToolbarSection
-                    if let errorMessage {
-                        Text(errorMessage)
-                            .font(AppTypography.caption)
-                            .foregroundStyle(AppColors.expense)
-                            .padding(.top, AppSpacing.xxs)
-                            .padding(.bottom, AppSpacing.xs)
-                            .transition(.opacity)
+                    topHeaderBar
+                    Divider().overlay(AppColors.borderSubtle)
+
+                    HStack(alignment: .top, spacing: 0) {
+                        ScrollView(.vertical, showsIndicators: false) {
+                            VStack(spacing: AppSpacing.sm) {
+                                amountDisplaySection
+                                if txType == .transfer {
+                                    transferWalletSection
+                                } else {
+                                    categoryGridSection
+                                }
+                                quickToolbarSection
+                                if let errorMessage {
+                                    Text(errorMessage)
+                                        .font(AppTypography.caption)
+                                        .foregroundStyle(AppColors.expense)
+                                        .padding(.vertical, AppSpacing.xxs)
+                                        .transition(.opacity)
+                                }
+                            }
+                            .padding(.vertical, AppSpacing.sm)
+                        }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                        Divider().overlay(AppColors.borderSubtle)
+
+                        VStack {
+                            Spacer(minLength: 0)
+                            numpadSection
+                        }
+                        .frame(width: min(max(metrics.width * 0.44, 320), 420))
                     }
                 }
-                .frame(maxWidth: .infinity)
+                .background(LiquidBackdropView())
+            } else {
+                // Bố cục 1 cột dọc + bàn phím số sticky đáy khi gập gọn
+                VStack(spacing: 0) {
+                    topHeaderBar
+
+                    ScrollView(.vertical, showsIndicators: false) {
+                        VStack(spacing: 0) {
+                            amountDisplaySection
+                            if txType == .transfer {
+                                transferWalletSection
+                            } else {
+                                categoryGridSection
+                            }
+                            quickToolbarSection
+                            if let errorMessage {
+                                Text(errorMessage)
+                                    .font(AppTypography.caption)
+                                    .foregroundStyle(AppColors.expense)
+                                    .padding(.top, AppSpacing.xxs)
+                                    .padding(.bottom, AppSpacing.xs)
+                                    .transition(.opacity)
+                            }
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                    .scrollBounceBehavior(.basedOnSize)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(LiquidBackdropView())
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    numpadSection
+                }
             }
-            .scrollBounceBehavior(.basedOnSize)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(LiquidBackdropView())
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            numpadSection
         }
         .ignoresSafeArea(.keyboard, edges: .bottom)
         .onAppear(perform: configureInitialState)
@@ -118,9 +161,9 @@ struct QuickEntrySheet: View {
                     .contentShape(Rectangle())
             }
 
-            Picker("Loại giao dịch", selection: $txType) {
+            Picker(appState.t("Loại giao dịch", en: "Transaction Type"), selection: $txType) {
                 ForEach(TransactionType.allCases) { type in
-                    Text(type.displayName).tag(type)
+                    Text(type.displayName(for: appState.language)).tag(type)
                 }
             }
             .pickerStyle(.segmented)
@@ -418,7 +461,13 @@ struct QuickEntrySheet: View {
                 HStack(spacing: AppSpacing.xs) {
                     Image(systemName: calc.hasPendingExpression ? "equal" : "checkmark")
                         .font(.system(size: 16, weight: .bold))
-                    Text(calc.hasPendingExpression ? "TÍNH KẾT QUẢ" : (editingTransaction == nil ? "LƯU GIAO DỊCH" : "CẬP NHẬT"))
+                    Text(
+                        calc.hasPendingExpression
+                            ? appState.t("TÍNH KẾT QUẢ", en: "CALCULATE")
+                            : (editingTransaction == nil
+                               ? appState.t("LƯU GIAO DỊCH", en: "SAVE TRANSACTION")
+                               : appState.t("CẬP NHẬT", en: "UPDATE"))
+                    )
                 }
             }
             .buttonStyle(PrimaryButtonStyle())

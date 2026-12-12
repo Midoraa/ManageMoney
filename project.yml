@@ -9,7 +9,7 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.9"
-    TARGETED_DEVICE_FAMILY: "1" # iPhone first
+    TARGETED_DEVICE_FAMILY: "1,2" # Hỗ trợ iPhone, màn hình gập (Unfolded) và iPad
     DEVELOPMENT_LANGUAGE: vi
     MARKETING_VERSION: "1.0.0"
     CURRENT_PROJECT_VERSION: "1"
@@ -35,6 +35,13 @@ targets:
         NSPhotoLibraryUsageDescription: "Chọn ảnh hóa đơn từ thư viện để đính kèm vào giao dịch."
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        "UISupportedInterfaceOrientations~ipad":
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.hope.managemoney

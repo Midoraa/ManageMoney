@@ -114,6 +114,16 @@ Mọi padding, margin và gap phải là bội số của `4pt` (trừ đường
   - 4 tab chính nằm trong **viên thuốc kính nổi (Floating Glass Capsule)** tách khỏi cạnh dưới màn hình, có chỉ báo viên thuốc trượt mượt (`matchedGeometryEffect`) phía sau tab đang chọn.
   - Nút thêm nhanh `+` tách riêng thành **nút tròn kính nổi (Floating Glass Orb `58×58pt`)** ở góc dưới bên phải (vùng ngón cái), dùng dải màu brand bóng kèm viền sáng phía trên.
 
+### 4.4. Quy Tắc Thích Ứng Màn Hình Gập (Foldable & Multi-Window Adaptive Layout)
+- **Ngưỡng chuyển bố cục (`AdaptiveBreakpoint.expandedWidth = 600 pt` hoặc `horizontalSizeClass == .regular`):**
+  - **Chế độ gập (`< 600 pt` / Compact):** Bố cục 1 cột dọc, lề ngang `16 pt`, bàn phím số Quick Entry ghim sticky cạnh dưới.
+  - **Chế độ mở gập (`≥ 600 pt` / Regular):** Bố cục **2 cột / chia 2 nửa trái–phải** (lề ngang `24 pt`, chiều rộng tối đa dễ đọc `1040 pt` căn giữa) để **tránh đặt nút bấm hoặc thẻ nội dung chính nằm vắt ngang nếp gấp giữa màn hình**:
+    - *Tổng quan:* Cột trái (Số dư + Ví + Ngân sách) · Cột phải (Giao dịch gần đây tới 10 dòng).
+    - *Sổ thu chi:* Nửa trái cố định (Bộ chọn tháng + Tóm tắt + Lịch Heatmap) · Nửa phải (Danh sách giao dịch cuộn độc lập).
+    - *Kế hoạch tài chính:* Lưới 2 cột (`LazyVGrid`).
+    - *Báo cáo:* Biểu đồ Donut và Biểu đồ cột đặt song song 2 cột.
+    - *Nhập giao dịch (Quick Entry):* Nửa trái (Số tiền, Danh mục, Ghi chú/Tag/OCR) · Nửa phải (Bàn phím số + nút `LƯU GIAO DỊCH` thuận ngón cái tay phải).
+
 ---
 
 ## 5. Quy Tắc Công Thái Học & Vùng Chạm (Touch Targets & Ergonomics)

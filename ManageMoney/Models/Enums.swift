@@ -39,10 +39,17 @@ enum TransactionType: String, Codable, CaseIterable, Identifiable {
     var id: String { rawValue }
 
     var displayName: String {
-        switch self {
-        case .expense: return "Chi tiêu"
-        case .income: return "Thu nhập"
-        case .transfer: return "Chuyển khoản"
+        displayName(for: .vietnamese)
+    }
+
+    func displayName(for language: AppLanguage) -> String {
+        switch (self, language) {
+        case (.expense, .vietnamese): return "Chi tiêu"
+        case (.expense, .english): return "Expense"
+        case (.income, .vietnamese): return "Thu nhập"
+        case (.income, .english): return "Income"
+        case (.transfer, .vietnamese): return "Chuyển khoản"
+        case (.transfer, .english): return "Transfer"
         }
     }
 }
@@ -79,6 +86,34 @@ enum RecurringFrequency: String, Codable, CaseIterable, Identifiable {
     }
 }
 
+enum AppLanguage: String, Codable, CaseIterable, Identifiable {
+    case vietnamese = "vi"
+    case english = "en"
+
+    var id: String { rawValue }
+
+    var displayName: String {
+        switch self {
+        case .vietnamese: return "Tiếng Việt"
+        case .english: return "English"
+        }
+    }
+
+    var flag: String {
+        switch self {
+        case .vietnamese: return "🇻🇳"
+        case .english: return "🇺🇸"
+        }
+    }
+
+    var locale: Locale {
+        switch self {
+        case .vietnamese: return Locale(identifier: "vi_VN")
+        case .english: return Locale(identifier: "en_US")
+        }
+    }
+}
+
 enum AppAppearance: String, Codable, CaseIterable, Identifiable {
     case system
     case light
@@ -87,10 +122,17 @@ enum AppAppearance: String, Codable, CaseIterable, Identifiable {
     var id: String { rawValue }
 
     var displayName: String {
-        switch self {
-        case .system: return "Theo hệ thống"
-        case .light: return "Sáng"
-        case .dark: return "Tối"
+        displayName(for: .vietnamese)
+    }
+
+    func displayName(for language: AppLanguage) -> String {
+        switch (self, language) {
+        case (.system, .vietnamese): return "Theo hệ thống"
+        case (.system, .english): return "System"
+        case (.light, .vietnamese): return "Sáng"
+        case (.light, .english): return "Light"
+        case (.dark, .vietnamese): return "Tối"
+        case (.dark, .english): return "Dark"
         }
     }
 
@@ -110,11 +152,19 @@ enum MainTab: Int, CaseIterable {
     case analytics = 3
 
     var title: String {
-        switch self {
-        case .dashboard: return "Tổng quan"
-        case .transactions: return "Sổ thu chi"
-        case .budgets: return "Ngân sách"
-        case .analytics: return "Báo cáo"
+        title(for: .vietnamese)
+    }
+
+    func title(for language: AppLanguage) -> String {
+        switch (self, language) {
+        case (.dashboard, .vietnamese): return "Tổng quan"
+        case (.dashboard, .english): return "Overview"
+        case (.transactions, .vietnamese): return "Sổ thu chi"
+        case (.transactions, .english): return "Transactions"
+        case (.budgets, .vietnamese): return "Ngân sách"
+        case (.budgets, .english): return "Budgets"
+        case (.analytics, .vietnamese): return "Báo cáo"
+        case (.analytics, .english): return "Reports"
         }
     }
 

@@ -37,7 +37,7 @@ struct TransactionsView: View {
         allTransactions.filter { tx in
             guard tx.date >= activeInterval.start && tx.date < activeInterval.end else { return false }
 
-            if let day = selectedCalendarDay, isCalendarMode {
+            if let day = selectedCalendarDay {
                 guard Calendar.current.isDate(tx.date, inSameDayAs: day) else { return false }
             }
             if let filterType, tx.type != filterType { return false }
@@ -76,14 +76,14 @@ struct TransactionsView: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 0) {
-                monthNavigatorBar
-                summaryStrip
-
-                if groupedByDay.isEmpty {
-                    ScrollView {
-                        VStack(spacing: AppSpacing.sm) {
-                            if isCalendarMode {
+            AdaptiveReader { metrics in
+                if metrics.isExpanded {
+                    // Bố cục chia 2 nửa trái/phải khi mở màn hình gập: Trái = Lịch & Tóm tắt, Phải = Danh sách giao dịch
+                    HStack(alignment: .top, spacing: metrics.columnSpacing) {
+                        ScrollView(.vertical, showsIndicators: false) {
+                            VStack(spacing: AppSpacing.sm) {
+                                monthNavigatorBar
+                                summaryStrip
                                 CalendarHeatmapView(
                                     referenceMonth: selectedMonthDate,
                                     transactions: allTransactions.filter { $0.date >= activeInterval.start && $0.date < activeInterval.end },
@@ -93,93 +93,29 @@ struct TransactionsView: View {
                                 )
                                 .padding(.horizontal, AppSpacing.md)
                             }
-
-                            EmptyStateView(
-                                icon: hasActiveFilter ? "magnifyingglass" : "doc.text",
-                                title: hasActiveFilter ? "Không tìm thấy giao dịch" : "Chưa có giao dịch kỳ này",
-                                subtitle: hasActiveFilter ? "Thử thay đổi bộ lọc hoặc từ khóa tìm kiếm." : "Mọi khoản thu chi trong tháng sẽ hiển thị gọn gàng tại đây.",
-                                buttonTitle: hasActiveFilter ? "Xóa bộ lọc" : "Ghi giao dịch mới"
-                            ) {
-                                if hasActiveFilter {
-                                    clearFilters()
-                                } else {
-                                    appState.showingQuickEntry = true
-                                }
-                            }
+                            .padding(.top, AppSpacing.xs)
+                            .padding(.bottom, AppSpacing.xl)
                         }
+                        .frame(width: min(max(metrics.width * 0.42, 320), 400))
+
+                        transactionsListArea(includeCalendarInList: false)
+                            .frame(maxWidth: .infinity)
                     }
+                    .frame(maxWidth: AdaptiveBreakpoint.maxReadableWidth)
+                    .frame(maxWidth: .infinity)
                 } else {
-                    List {
-                        if isCalendarMode {
-                            Section {
-                                CalendarHeatmapView(
-                                    referenceMonth: selectedMonthDate,
-                                    transactions: allTransactions.filter { $0.date >= activeInterval.start && $0.date < activeInterval.end },
-                                    selectedDay: $selectedCalendarDay,
-                                    isCollapsed: $isCalendarCollapsed,
-                                    isPrivacyMode: appState.isPrivacyMode
-                                )
-                                .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
-                                .listRowBackground(Color.clear)
-                            }
-                        }
-
-                        ForEach(groupedByDay, id: \.day) { group in
-                            Section {
-                                ForEach(group.items) { tx in
-                                    Button {
-                                        HapticManager.selection()
-                                        editingTransaction = tx
-                                    } label: {
-                                        TransactionRowView(
-                                            transaction: tx,
-                                            isPrivacyMode: appState.isPrivacyMode
-                                        )
-                                    }
-                                    .buttonStyle(.plain)
-                                    .listRowInsets(EdgeInsets(top: 2, leading: AppSpacing.md, bottom: 2, trailing: AppSpacing.md))
-                                    .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                                        Button(role: .destructive) {
-                                            deleteWithUndo(tx)
-                                        } label: {
-                                            Label("Xóa", systemImage: "trash")
-                                        }
-                                        Button {
-                                            duplicateTransaction(tx)
-                                        } label: {
-                                            Label("Nhân bản", systemImage: "doc.on.doc")
-                                        }
-                                        .tint(AppColors.brandPrimary)
-                                    }
-                                    .swipeActions(edge: .leading) {
-                                        Button {
-                                            editingTransaction = tx
-                                        } label: {
-                                            Label("Sửa", systemImage: "pencil")
-                                        }
-                                        .tint(AppColors.warning)
-                                    }
-                                    .contextMenu {
-                                        Button { editingTransaction = tx } label: { Label("Chỉnh sửa", systemImage: "pencil") }
-                                        Button { duplicateTransaction(tx) } label: { Label("Nhân bản cho hôm nay", systemImage: "doc.on.doc") }
-                                        Button(role: .destructive) { deleteWithUndo(tx) } label: { Label("Xóa giao dịch", systemImage: "trash") }
-                                    }
-                                }
-                            } header: {
-                                daySectionHeader(day: group.day, items: group.items)
-                            }
-                        }
-                        Color.clear.frame(height: 80).listRowBackground(Color.clear)
+                    // Bố cục 1 cột khi gập gọn
+                    VStack(spacing: 0) {
+                        monthNavigatorBar
+                        summaryStrip
+                        transactionsListArea(includeCalendarInList: isCalendarMode)
                     }
-                    .listStyle(.insetGrouped)
-                    .scrollContentBackground(.hidden)
-                    .background(Color.clear)
                 }
             }
             .background(LiquidBackdropView())
-            .navigationTitle("Sổ thu chi")
+            .navigationTitle(appState.t("Sổ thu chi", en: "Transactions"))
             .navigationBarTitleDisplayMode(.inline)
-            .searchable(text: $searchText, prompt: "Tìm ghi chú, danh mục, ví, #thẻ...")
+            .searchable(text: $searchText, prompt: appState.t("Tìm ghi chú, danh mục, ví, #thẻ...", en: "Search notes, categories, wallets, #tags..."))
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     Button {
@@ -229,6 +165,107 @@ struct TransactionsView: View {
 
     // MARK: - Subviews
 
+    @ViewBuilder
+    private func transactionsListArea(includeCalendarInList: Bool) -> some View {
+        if groupedByDay.isEmpty {
+            ScrollView {
+                VStack(spacing: AppSpacing.sm) {
+                    if includeCalendarInList {
+                        CalendarHeatmapView(
+                            referenceMonth: selectedMonthDate,
+                            transactions: allTransactions.filter { $0.date >= activeInterval.start && $0.date < activeInterval.end },
+                            selectedDay: $selectedCalendarDay,
+                            isCollapsed: $isCalendarCollapsed,
+                            isPrivacyMode: appState.isPrivacyMode
+                        )
+                        .padding(.horizontal, AppSpacing.md)
+                    }
+
+                    EmptyStateView(
+                        icon: hasActiveFilter ? "magnifyingglass" : "doc.text",
+                        title: hasActiveFilter ? appState.t("Không tìm thấy giao dịch", en: "No transactions found") : appState.t("Chưa có giao dịch kỳ này", en: "No transactions yet"),
+                        subtitle: hasActiveFilter ? appState.t("Thử thay đổi bộ lọc hoặc từ khóa tìm kiếm.", en: "Try adjusting your filters or search query.") : appState.t("Mọi khoản thu chi trong tháng sẽ hiển thị gọn gàng tại đây.", en: "All your transactions for this period will appear here."),
+                        buttonTitle: hasActiveFilter ? appState.t("Xóa bộ lọc", en: "Clear filters") : appState.t("Ghi giao dịch mới", en: "Add transaction")
+                    ) {
+                        if hasActiveFilter {
+                            clearFilters()
+                        } else {
+                            appState.showingQuickEntry = true
+                        }
+                    }
+                }
+            }
+        } else {
+            List {
+                if includeCalendarInList {
+                    Section {
+                        CalendarHeatmapView(
+                            referenceMonth: selectedMonthDate,
+                            transactions: allTransactions.filter { $0.date >= activeInterval.start && $0.date < activeInterval.end },
+                            selectedDay: $selectedCalendarDay,
+                            isCollapsed: $isCalendarCollapsed,
+                            isPrivacyMode: appState.isPrivacyMode
+                        )
+                        .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                    }
+                }
+
+                ForEach(groupedByDay, id: \.day) { group in
+                    Section {
+                        ForEach(group.items) { tx in
+                            Button {
+                                HapticManager.selection()
+                                editingTransaction = tx
+                            } label: {
+                                TransactionRowView(
+                                    transaction: tx,
+                                    isPrivacyMode: appState.isPrivacyMode
+                                )
+                            }
+                            .buttonStyle(.plain)
+                            .listRowInsets(EdgeInsets(top: 2, leading: AppSpacing.md, bottom: 2, trailing: AppSpacing.md))
+                            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                                Button(role: .destructive) {
+                                    deleteWithUndo(tx)
+                                } label: {
+                                    Label(appState.t("Xóa", en: "Delete"), systemImage: "trash")
+                                }
+                                Button {
+                                    duplicateTransaction(tx)
+                                } label: {
+                                    Label(appState.t("Nhân bản", en: "Duplicate"), systemImage: "doc.on.doc")
+                                }
+                                .tint(AppColors.brandPrimary)
+                            }
+                            .swipeActions(edge: .leading) {
+                                Button {
+                                    editingTransaction = tx
+                                } label: {
+                                    Label(appState.t("Sửa", en: "Edit"), systemImage: "pencil")
+                                }
+                                .tint(AppColors.warning)
+                            }
+                            .contextMenu {
+                                Button { editingTransaction = tx } label: { Label(appState.t("Chỉnh sửa", en: "Edit"), systemImage: "pencil") }
+                                Button { duplicateTransaction(tx) } label: { Label(appState.t("Nhân bản cho hôm nay", en: "Duplicate for today"), systemImage: "doc.on.doc") }
+                                Button(role: .destructive) { deleteWithUndo(tx) } label: { Label(appState.t("Xóa giao dịch", en: "Delete"), systemImage: "trash") }
+                            }
+                        }
+                    } header: {
+                        daySectionHeader(day: group.day, items: group.items)
+                    }
+                }
+            }
+            .listStyle(.insetGrouped)
+            .listSectionSpacing(.compact)
+            .contentMargins(.top, 4, for: .scrollContent)
+            .scrollContentBackground(.hidden)
+            .background(Color.clear)
+        }
+    }
+
     private var monthNavigatorBar: some View {
         HStack {
             Button {
@@ -266,9 +303,9 @@ struct TransactionsView: View {
 
     private var summaryStrip: some View {
         HStack(spacing: AppSpacing.xs) {
-            summaryPill(title: "Thu", amount: filteredSummary.income, color: AppColors.income, signed: true)
-            summaryPill(title: "Chi", amount: filteredSummary.expense, color: AppColors.expense, forceNegative: true)
-            summaryPill(title: "Còn lại", amount: filteredSummary.net, color: AppColors.textPrimary, signed: true)
+            summaryPill(title: appState.t("Thu", en: "Income"), amount: filteredSummary.income, color: AppColors.income, signed: true)
+            summaryPill(title: appState.t("Chi", en: "Expense"), amount: filteredSummary.expense, color: AppColors.expense, forceNegative: true)
+            summaryPill(title: appState.t("Còn lại", en: "Net"), amount: filteredSummary.net, color: AppColors.textPrimary, signed: true)
         }
         .padding(.horizontal, AppSpacing.md)
         .padding(.bottom, AppSpacing.xs)
@@ -364,17 +401,17 @@ struct TransactionsView: View {
 
     private func monthTitle(_ date: Date) -> String {
         let df = DateFormatter()
-        df.locale = Locale(identifier: "vi_VN")
-        df.dateFormat = "'Tháng' MM / yyyy"
-        return df.string(from: date)
+        df.locale = appState.language.locale
+        df.dateFormat = appState.language == .english ? "MMMM yyyy" : "'Tháng' MM / yyyy"
+        return df.string(from: date).capitalized
     }
 
     private func formattedDayHeader(_ date: Date) -> String {
         let cal = Calendar.current
-        if cal.isDateInToday(date) { return "Hôm nay" }
-        if cal.isDateInYesterday(date) { return "Hôm qua" }
+        if cal.isDateInToday(date) { return appState.t("Hôm nay", en: "Today") }
+        if cal.isDateInYesterday(date) { return appState.t("Hôm qua", en: "Yesterday") }
         let df = DateFormatter()
-        df.locale = Locale(identifier: "vi_VN")
+        df.locale = appState.language.locale
         df.dateFormat = "EEEE, dd/MM"
         return df.string(from: date).capitalized
     }

@@ -34,26 +34,50 @@ struct DashboardView: View {
     private var greetingText: String {
         let hour = Calendar.current.component(.hour, from: .now)
         switch hour {
-        case 5..<12: return "Chào buổi sáng"
-        case 12..<18: return "Chào buổi chiều"
-        default: return "Chào buổi tối"
+        case 5..<12: return appState.t("Chào buổi sáng", en: "Good morning")
+        case 12..<18: return appState.t("Chào buổi chiều", en: "Good afternoon")
+        default: return appState.t("Chào buổi tối", en: "Good evening")
         }
     }
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(spacing: AppSpacing.md) {
-                    balanceHeroCard
-                    walletsCarouselSection
-                    if let budget = totalMonthlyBudget {
-                        monthlyBudgetCard(budget)
+            AdaptiveReader { metrics in
+                ScrollView {
+                    Group {
+                        if metrics.isExpanded {
+                            // Bố cục 2 cột khi mở màn hình gập (tránh đặt nội dung chính đè lên nếp gấp giữa)
+                            HStack(alignment: .top, spacing: metrics.columnSpacing) {
+                                VStack(spacing: AppSpacing.md) {
+                                    balanceHeroCard
+                                    walletsCarouselSection
+                                    if let budget = totalMonthlyBudget {
+                                        monthlyBudgetCard(budget)
+                                    }
+                                }
+                                .frame(maxWidth: .infinity)
+
+                                recentTransactionsCard(limit: 10)
+                                    .frame(maxWidth: .infinity)
+                            }
+                        } else {
+                            // Bố cục 1 cột khi gập gọn (Compact)
+                            VStack(spacing: AppSpacing.md) {
+                                balanceHeroCard
+                                walletsCarouselSection
+                                if let budget = totalMonthlyBudget {
+                                    monthlyBudgetCard(budget)
+                                }
+                                recentTransactionsCard(limit: 5)
+                            }
+                        }
                     }
-                    recentTransactionsCard
+                    .frame(maxWidth: AdaptiveBreakpoint.maxReadableWidth)
+                    .padding(.horizontal, metrics.horizontalPadding)
+                    .padding(.top, AppSpacing.xs)
+                    .padding(.bottom, AppSpacing.xl)
+                    .frame(maxWidth: .infinity)
                 }
-                .padding(.horizontal, AppSpacing.md)
-                .padding(.top, AppSpacing.xs)
-                .padding(.bottom, 100) // Chừa không gian cho Tab Bar + nút (+)
             }
             .background(LiquidBackdropView())
             .navigationTitle(greetingText)
@@ -105,11 +129,11 @@ struct DashboardView: View {
         AppCard(tint: AppColors.brandPrimary) {
             VStack(alignment: .leading, spacing: AppSpacing.sm) {
                 HStack {
-                    Text("TỔNG SỐ DƯ KHẢ DỤNG")
+                    Text(appState.t("TỔNG SỐ DƯ KHẢ DỤNG", en: "AVAILABLE BALANCE"))
                         .font(AppTypography.caption)
                         .foregroundStyle(AppColors.textSecondary)
                     Spacer()
-                    Text("Chạm đúp để ẩn")
+                    Text(appState.t("Chạm đúp để ẩn", en: "Double tap to hide"))
                         .font(AppTypography.micro)
                         .foregroundStyle(AppColors.textTertiary)
                 }
@@ -129,7 +153,7 @@ struct DashboardView: View {
 
                 HStack(spacing: AppSpacing.md) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Label("Thu kỳ này", systemImage: "arrow.down.left")
+                        Label(appState.t("Thu kỳ này", en: "Income"), systemImage: "arrow.down.left")
                             .font(AppTypography.caption)
                             .foregroundStyle(AppColors.textSecondary)
                         MoneyText(
@@ -143,7 +167,7 @@ struct DashboardView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
 
                     VStack(alignment: .leading, spacing: 2) {
-                        Label("Chi kỳ này", systemImage: "arrow.up.right")
+                        Label(appState.t("Chi kỳ này", en: "Expense"), systemImage: "arrow.up.right")
                             .font(AppTypography.caption)
                             .foregroundStyle(AppColors.textSecondary)
                         MoneyText(
@@ -165,11 +189,11 @@ struct DashboardView: View {
     private var walletsCarouselSection: some View {
         VStack(alignment: .leading, spacing: AppSpacing.xs) {
             HStack {
-                Text("Ví của tôi")
+                Text(appState.t("Ví của tôi", en: "My Wallets"))
                     .font(AppTypography.sectionTitle)
                     .foregroundStyle(AppColors.textPrimary)
                 Spacer()
-                Button("Quản lý") {
+                Button(appState.t("Quản lý", en: "Manage")) {
                     HapticManager.selection()
                     showWalletsSheet = true
                 }
@@ -241,11 +265,13 @@ struct DashboardView: View {
         return AppCard {
             VStack(alignment: .leading, spacing: AppSpacing.sm) {
                 HStack {
-                    Text(budget.isTotalBudget ? "Ngân sách tháng này" : "Ngân sách \(budget.category?.name ?? "")")
+                    Text(budget.isTotalBudget
+                         ? appState.t("Ngân sách tháng này", en: "Monthly Budget")
+                         : appState.t("Ngân sách \(budget.category?.name ?? "")", en: "\(budget.category?.name ?? "") Budget"))
                         .font(AppTypography.sectionTitle)
                         .foregroundStyle(AppColors.textPrimary)
                     Spacer()
-                    Button("Chi tiết") {
+                    Button(appState.t("Chi tiết", en: "Details")) {
                         HapticManager.selection()
                         appState.selectedTab = .budgets
                     }
@@ -306,16 +332,16 @@ struct DashboardView: View {
 
     // MARK: - 4. Recent Transactions Card
 
-    private var recentTransactionsCard: some View {
-        let recent = Array(transactions.prefix(5))
+    private func recentTransactionsCard(limit: Int = 5) -> some View {
+        let recent = Array(transactions.prefix(limit))
         return AppCard(padding: AppSpacing.md) {
             VStack(alignment: .leading, spacing: AppSpacing.xs) {
                 HStack {
-                    Text("Giao dịch gần đây")
+                    Text(appState.t("Giao dịch gần đây", en: "Recent Transactions"))
                         .font(AppTypography.sectionTitle)
                         .foregroundStyle(AppColors.textPrimary)
                     Spacer()
-                    Button("Xem tất cả") {
+                    Button(appState.t("Xem tất cả", en: "See all")) {
                         HapticManager.selection()
                         appState.selectedTab = .transactions
                     }

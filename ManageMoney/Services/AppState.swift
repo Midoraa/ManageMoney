@@ -53,6 +53,9 @@ final class AppState {
     var appearance: AppAppearance {
         didSet { UserDefaults.standard.set(appearance.rawValue, forKey: "pref.appearance") }
     }
+    var language: AppLanguage {
+        didSet { UserDefaults.standard.set(language.rawValue, forKey: "pref.language") }
+    }
     var lastUsedWalletId: UUID? {
         didSet { UserDefaults.standard.set(lastUsedWalletId?.uuidString, forKey: "pref.lastUsedWalletId") }
     }
@@ -72,11 +75,16 @@ final class AppState {
         self.hapticsEnabled = hasHapticsKey ? defaults.bool(forKey: "pref.hapticsEnabled") : true
         self.autoSaveOnCategoryTap = defaults.bool(forKey: "pref.autoSaveOnCategoryTap")
         self.appearance = AppAppearance(rawValue: defaults.string(forKey: "pref.appearance") ?? "") ?? .system
+        self.language = AppLanguage(rawValue: defaults.string(forKey: "pref.language") ?? "") ?? .vietnamese
         if let rawId = defaults.string(forKey: "pref.lastUsedWalletId") {
             self.lastUsedWalletId = UUID(uuidString: rawId)
         }
         HapticManager.isEnabled = self.hapticsEnabled
         self.isUnlocked = !self.isBiometricLockEnabled
+    }
+
+    func t(_ vi: String, en: String) -> String {
+        language == .english ? en : vi
     }
 
     func togglePrivacyMode() {

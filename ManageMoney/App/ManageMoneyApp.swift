@@ -37,6 +37,7 @@ struct ManageMoneyApp: App {
                 }
             }
             .preferredColorScheme(appState.appearance.colorScheme)
+            .environment(\.locale, appState.language.locale)
             .onAppear {
                 DataSeeder.seedIfNeeded(context: sharedModelContainer.mainContext)
                 NotificationService.requestPermission()
@@ -89,17 +90,20 @@ struct ManageMoneyApp: App {
                     )
 
                     VStack(spacing: AppSpacing.xs) {
-                        Text("ManageMoney đã khóa")
+                        Text(appState.t("ManageMoney đã khóa", en: "ManageMoney Locked"))
                             .font(AppTypography.screenTitle)
                             .foregroundStyle(AppColors.textPrimary)
 
-                        Text("Xác thực bằng Face ID để tiếp tục xem dữ liệu tài chính.")
+                        Text(appState.t(
+                            "Xác thực bằng Face ID để tiếp tục xem dữ liệu tài chính.",
+                            en: "Authenticate with Face ID to access your financial data."
+                        ))
                             .font(AppTypography.subhead)
                             .foregroundStyle(AppColors.textSecondary)
                             .multilineTextAlignment(.center)
                     }
 
-                    Button("Mở khóa bằng Face ID") {
+                    Button(appState.t("Mở khóa bằng Face ID", en: "Unlock with Face ID")) {
                         Task {
                             appState.isUnlocked = await SecurityService.authenticate()
                         }

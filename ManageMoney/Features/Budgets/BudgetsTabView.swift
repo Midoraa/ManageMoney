@@ -31,33 +31,38 @@ struct BudgetsTabView: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: AppSpacing.sm) {
-                Picker("Chuyên mục", selection: $selectedSegment) {
-                    ForEach(Segment.allCases) { seg in
-                        Text(seg.rawValue).tag(seg)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .padding(.horizontal, AppSpacing.md)
-                .onChange(of: selectedSegment) { _, _ in HapticManager.selection() }
-
-                ScrollView {
-                    VStack(spacing: AppSpacing.md) {
-                        switch selectedSegment {
-                        case .budgets:
-                            budgetsContent
-                        case .recurring:
-                            recurringContent
-                        case .goals:
-                            goalsContent
+            AdaptiveReader { metrics in
+                VStack(spacing: AppSpacing.sm) {
+                    Picker(appState.t("Chuyên mục", en: "Section"), selection: $selectedSegment) {
+                        ForEach(Segment.allCases) { seg in
+                            Text(segmentTitle(seg)).tag(seg)
                         }
                     }
-                    .padding(.horizontal, AppSpacing.md)
-                    .padding(.bottom, 100)
+                    .pickerStyle(.segmented)
+                    .frame(maxWidth: metrics.isExpanded ? 480 : .infinity)
+                    .padding(.horizontal, metrics.horizontalPadding)
+                    .onChange(of: selectedSegment) { _, _ in HapticManager.selection() }
+
+                    ScrollView {
+                        LazyVGrid(columns: metrics.gridColumns, spacing: AppSpacing.md) {
+                            switch selectedSegment {
+                            case .budgets:
+                                budgetsContent
+                            case .recurring:
+                                recurringContent
+                            case .goals:
+                                goalsContent
+                            }
+                        }
+                        .frame(maxWidth: AdaptiveBreakpoint.maxReadableWidth)
+                        .padding(.horizontal, metrics.horizontalPadding)
+                        .padding(.bottom, AppSpacing.xl)
+                        .frame(maxWidth: .infinity)
+                    }
                 }
             }
             .background(LiquidBackdropView())
-            .navigationTitle("Kế hoạch tài chính")
+            .navigationTitle(appState.t("Kế hoạch tài chính", en: "Financial Plan"))
             .navigationBarTitleDisplayMode(.large)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -69,9 +74,9 @@ struct BudgetsTabView: View {
                         case .goals: showAddGoal = true
                         }
                     } label: {
-                        Image(systemName: "plus.circle.fill")
-                            .font(.system(size: 22))
-                            .foregroundStyle(AppColors.brandPrimary)
+                        Image(systemName: "plus")
+                            .font(.system(size: 17, weight: .semibold))
+                            .foregroundStyle(AppColors.textPrimary)
                     }
                 }
             }
@@ -365,6 +370,14 @@ struct BudgetsTabView: View {
         modelContext.insert(tx)
         try? modelContext.save()
         HapticManager.success()
+    }
+
+    private func segmentTitle(_ seg: Segment) -> String {
+        switch seg {
+        case .budgets: return appState.t("Ngân sách", en: "Budgets")
+        case .recurring: return appState.t("Định kỳ", en: "Recurring")
+        case .goals: return appState.t("Mục tiêu", en: "Goals")
+        }
     }
 
     private func formattedDate(_ date: Date) -> String {

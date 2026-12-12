@@ -15,68 +15,92 @@ struct SettingsView: View {
 
         NavigationStack {
             Form {
-                Section("Quản lý dữ liệu") {
+                Section(appState.t("Quản lý dữ liệu", en: "Data Management")) {
                     Button {
                         showWallets = true
                     } label: {
-                        Label("Quản lý Ví & Tài khoản", systemImage: "wallet.pass.fill")
+                        Label(appState.t("Quản lý Ví & Tài khoản", en: "Wallets & Accounts"), systemImage: "wallet.pass.fill")
                     }
 
                     Button {
                         showCategories = true
                     } label: {
-                        Label("Quản lý Danh mục", systemImage: "square.grid.2x2.fill")
+                        Label(appState.t("Quản lý Danh mục", en: "Categories"), systemImage: "square.grid.2x2.fill")
                     }
 
-                    Stepper("Ngày bắt đầu chu kỳ: mùng \(appState.cycleStartDay)", value: $bindableState.cycleStartDay, in: 1...28)
+                    Stepper(
+                        appState.t(
+                            "Ngày bắt đầu chu kỳ: mùng \(appState.cycleStartDay)",
+                            en: "Cycle start day: day \(appState.cycleStartDay)"
+                        ),
+                        value: $bindableState.cycleStartDay,
+                        in: 1...28
+                    )
                 }
 
-                Section("Trải nghiệm nhập liệu siêu tốc") {
-                    Toggle("Phản hồi rung (Haptics)", isOn: $bindableState.hapticsEnabled)
-                    Toggle("Tự lưu ngay khi chạm danh mục", isOn: $bindableState.autoSaveOnCategoryTap)
+                Section(appState.t("Trải nghiệm nhập liệu siêu tốc", en: "Quick Entry Experience")) {
+                    Toggle(appState.t("Phản hồi rung (Haptics)", en: "Haptic Feedback"), isOn: $bindableState.hapticsEnabled)
+                    Toggle(appState.t("Tự lưu ngay khi chạm danh mục", en: "Auto-save on category tap"), isOn: $bindableState.autoSaveOnCategoryTap)
                 }
 
-                Section("Bảo mật & Giao diện") {
-                    Toggle("Khóa ứng dụng bằng Face ID", isOn: $bindableState.isBiometricLockEnabled)
-                    Toggle("Chế độ riêng tư (Ẩn số dư)", isOn: $bindableState.isPrivacyMode)
-                    Picker("Giao diện", selection: $bindableState.appearance) {
+                Section(appState.t("Bảo mật & Giao diện", en: "Security & Appearance")) {
+                    Toggle(appState.t("Khóa ứng dụng bằng Face ID", en: "Face ID App Lock"), isOn: $bindableState.isBiometricLockEnabled)
+                    Toggle(appState.t("Chế độ riêng tư (Ẩn số dư)", en: "Privacy Mode (Hide balances)"), isOn: $bindableState.isPrivacyMode)
+
+                    Picker(selection: $bindableState.appearance) {
                         ForEach(AppAppearance.allCases) { mode in
-                            Text(mode.displayName).tag(mode)
+                            Text(mode.displayName(for: appState.language)).tag(mode)
                         }
+                    } label: {
+                        Label(appState.t("Giao diện", en: "Appearance"), systemImage: "paintbrush.fill")
+                    }
+
+                    Picker(selection: $bindableState.language) {
+                        ForEach(AppLanguage.allCases) { lang in
+                            Text("\(lang.flag) \(lang.displayName)").tag(lang)
+                        }
+                    } label: {
+                        Label(appState.t("Ngôn ngữ", en: "Language"), systemImage: "globe")
+                    }
+                    .onChange(of: appState.language) { _, _ in
+                        HapticManager.selection()
                     }
                 }
 
-                Section("Sao lưu & Xuất dữ liệu") {
+                Section(appState.t("Sao lưu & Xuất dữ liệu", en: "Backup & Export")) {
                     if let csvURL {
                         ShareLink(item: csvURL) {
-                            Label("Xuất toàn bộ giao dịch (.CSV)", systemImage: "tablecells")
+                            Label(appState.t("Xuất toàn bộ giao dịch (.CSV)", en: "Export all transactions (.CSV)"), systemImage: "tablecells")
                         }
                     }
                     HStack {
-                        Label("Đồng bộ iCloud", systemImage: "icloud.fill")
+                        Label(appState.t("Đồng bộ iCloud", en: "iCloud Sync"), systemImage: "icloud.fill")
                         Spacer()
-                        Text("Sẵn sàng (Offline-first)")
+                        Text(appState.t("Sẵn sàng (Offline-first)", en: "Ready (Offline-first)"))
                             .font(AppTypography.caption)
                             .foregroundStyle(AppColors.textSecondary)
                     }
                 }
 
-                Section("Tích hợp nhanh iOS") {
+                Section(appState.t("Tích hợp nhanh iOS", en: "iOS Shortcuts")) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Action Button & Apple Pay Shortcuts")
                             .font(AppTypography.bodyMedium)
-                        Text("Mở app Phím tắt (Shortcuts) → tìm \"Ghi chi tiêu nhanh\" để gắn vào nút Action Button hoặc tự động hóa khi chạm Apple Pay.")
+                        Text(appState.t(
+                            "Mở app Phím tắt (Shortcuts) → tìm \"Ghi chi tiêu nhanh\" để gắn vào nút Action Button hoặc tự động hóa khi chạm Apple Pay.",
+                            en: "Open the Shortcuts app → search \"Ghi chi tiêu nhanh\" to assign to the Action Button or automate Apple Pay."
+                        ))
                             .font(AppTypography.caption)
                             .foregroundStyle(AppColors.textSecondary)
                     }
                     .padding(.vertical, 2)
                 }
             }
-            .navigationTitle("Cài đặt")
+            .navigationTitle(appState.t("Cài đặt", en: "Settings"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Xong") { dismiss() }
+                    Button(appState.t("Xong", en: "Done")) { dismiss() }
                 }
             }
             .onAppear {
@@ -140,7 +164,13 @@ struct CategoryManagementView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Đóng") { dismiss() } }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button { showAddCategory = true } label: { Image(systemName: "plus") }
+                    Button {
+                        showAddCategory = true
+                    } label: {
+                        Image(systemName: "plus")
+                            .font(.system(size: 17, weight: .semibold))
+                            .foregroundStyle(AppColors.textPrimary)
+                    }
                 }
             }
             .sheet(isPresented: $showAddCategory) {

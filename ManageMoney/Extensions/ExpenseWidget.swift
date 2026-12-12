@@ -35,8 +35,9 @@ struct ExpenseWidgetView: View {
                     .font(.caption2.weight(.medium))
                     .foregroundStyle(.secondary)
                 Spacer()
-                Image(systemName: "plus.circle.fill")
-                    .foregroundStyle(.blue)
+                Image(systemName: "plus")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(.primary)
             }
 
             Text(CurrencyFormatter.format(entry.remainingToday, compact: true))

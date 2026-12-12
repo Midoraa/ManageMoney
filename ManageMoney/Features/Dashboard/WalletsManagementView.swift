@@ -77,6 +77,8 @@ struct WalletsManagementView: View {
                         showAddWallet = true
                     } label: {
                         Image(systemName: "plus")
+                            .font(.system(size: 17, weight: .semibold))
+                            .foregroundStyle(AppColors.textPrimary)
                     }
                 }
             }

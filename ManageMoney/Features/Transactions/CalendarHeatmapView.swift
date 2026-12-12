@@ -8,7 +8,6 @@ struct CalendarHeatmapView: View {
     let isPrivacyMode: Bool
 
     private let weekdayLabels = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"]
-    private let columns = Array(repeating: GridItem(.flexible(), spacing: 4), count: 7)
 
     private var mondayCalendar: Calendar {
         var cal = Calendar.current
@@ -32,6 +31,11 @@ struct CalendarHeatmapView: View {
             if let date = cal.date(byAdding: .day, value: day - 1, to: firstOfMonth) {
                 result.append(date)
             }
+        }
+        // Pad trailing empty cells so every week row has exactly 7 columns
+        let remainder = result.count % 7
+        if remainder != 0 {
+            result.append(contentsOf: Array(repeating: nil, count: 7 - remainder))
         }
         return result
     }
@@ -58,8 +62,12 @@ struct CalendarHeatmapView: View {
         return (0..<7).map { cal.date(byAdding: .day, value: $0, to: monday) }
     }
 
-    private var visibleDates: [Date?] {
-        isCollapsed ? collapsedWeekDates : daysInMonthGrid
+    /// Chia thành các hàng tuần cố định (7 cột/hàng) để tránh lỗi tính sai chiều cao của LazyVGrid trong List
+    private var weekRows: [[Date?]] {
+        let flat = isCollapsed ? collapsedWeekDates : daysInMonthGrid
+        return stride(from: 0, to: flat.count, by: 7).map { start in
+            Array(flat[start..<min(start + 7, flat.count)])
+        }
     }
 
     private func expenseTotal(on day: Date) -> Decimal {
@@ -70,21 +78,31 @@ struct CalendarHeatmapView: View {
 
     var body: some View {
         AppCard(padding: AppSpacing.sm) {
-            VStack(spacing: AppSpacing.xs) {
-                LazyVGrid(columns: columns, spacing: 4) {
+            VStack(spacing: 6) {
+                // Header thứ trong tuần
+                HStack(spacing: 4) {
                     ForEach(weekdayLabels, id: \.self) { label in
                         Text(label)
                             .font(AppTypography.micro)
                             .foregroundStyle(AppColors.textTertiary)
+                            .frame(maxWidth: .infinity)
                     }
                 }
+                .padding(.bottom, 2)
 
-                LazyVGrid(columns: columns, spacing: 6) {
-                    ForEach(Array(visibleDates.enumerated()), id: \.offset) { _, date in
-                        if let date {
-                            dayCell(for: date)
-                        } else {
-                            Color.clear.frame(height: 40)
+                // Các hàng ngày (non-lazy VStack + HStack → chiều cao luôn chính xác 100%)
+                VStack(spacing: 4) {
+                    ForEach(Array(weekRows.enumerated()), id: \.offset) { _, row in
+                        HStack(spacing: 4) {
+                            ForEach(Array(row.enumerated()), id: \.offset) { _, date in
+                                if let date {
+                                    dayCell(for: date)
+                                } else {
+                                    Color.clear
+                                        .frame(maxWidth: .infinity)
+                                        .frame(height: 38)
+                                }
+                            }
                         }
                     }
                 }
@@ -101,7 +119,7 @@ struct CalendarHeatmapView: View {
                     }
                     .foregroundStyle(AppColors.textTertiary)
                     .frame(maxWidth: .infinity)
-                    .frame(height: 24)
+                    .frame(height: 22)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -135,7 +153,7 @@ struct CalendarHeatmapView: View {
                 selectedDay = date
             }
         } label: {
-            VStack(spacing: 2) {
+            VStack(spacing: 1) {
                 Text("\(cal.component(.day, from: date))")
                     .font(AppTypography.caption)
                     .monospacedDigit()
@@ -158,7 +176,7 @@ struct CalendarHeatmapView: View {
                 }
             }
             .frame(maxWidth: .infinity)
-            .frame(height: 40)
+            .frame(height: 38)
             .background(
                 isSelected
                     ? AppColors.brandPrimary
