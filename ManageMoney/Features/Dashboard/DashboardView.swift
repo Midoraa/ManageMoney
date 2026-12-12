@@ -55,7 +55,7 @@ struct DashboardView: View {
                 .padding(.top, AppSpacing.xs)
                 .padding(.bottom, 100) // Chừa không gian cho Tab Bar + nút (+)
             }
-            .background(AppColors.bgCanvas)
+            .background(LiquidBackdropView())
             .navigationTitle(greetingText)
             .navigationBarTitleDisplayMode(.large)
             .toolbar {
@@ -86,14 +86,15 @@ struct DashboardView: View {
             }
             .sheet(isPresented: $showWalletsSheet) {
                 WalletsManagementView()
+                    .compactBottomSheet()
             }
             .sheet(isPresented: $showSettingsSheet) {
                 SettingsView()
+                    .fullBottomSheet()
             }
             .sheet(item: $selectedTransactionForEdit) { tx in
                 QuickEntrySheet(editingTransaction: tx)
-                    .presentationDetents([.large])
-                    .presentationDragIndicator(.visible)
+                    .fullBottomSheet()
             }
         }
     }
@@ -101,7 +102,7 @@ struct DashboardView: View {
     // MARK: - 1. Hero Balance Card
 
     private var balanceHeroCard: some View {
-        AppCard {
+        AppCard(tint: AppColors.brandPrimary) {
             VStack(alignment: .leading, spacing: AppSpacing.sm) {
                 HStack {
                     Text("TỔNG SỐ DƯ KHẢ DỤNG")
@@ -216,9 +217,8 @@ struct DashboardView: View {
                                 }
                             }
                             .padding(AppSpacing.sm)
-                            .frame(width: 140, alignment: .leading)
-                            .background(AppColors.bgSurface)
-                            .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
+                            .frame(width: 146, alignment: .leading)
+                            .liquidGlass(cornerRadius: AppRadius.card, material: .ultraThinMaterial, showShadow: false)
                         }
                         .buttonStyle(.plain)
                     }

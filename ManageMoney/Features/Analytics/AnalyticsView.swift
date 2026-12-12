@@ -264,7 +264,7 @@ struct AnalyticsView: View {
                 .padding(.horizontal, AppSpacing.md)
                 .padding(.bottom, 100)
             }
-            .background(AppColors.bgCanvas)
+            .background(LiquidBackdropView())
             .navigationTitle("Báo cáo")
             .navigationBarTitleDisplayMode(.large)
             .toolbar {

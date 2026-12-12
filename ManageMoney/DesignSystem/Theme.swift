@@ -1,31 +1,57 @@
 import SwiftUI
 import UIKit
 
-// MARK: - Color Tokens (Tuân thủ bo-rule-giao-dien-ios.md §2)
+// MARK: - Color Tokens (Apple Liquid Glass Edition — Light & Dark Mode)
 
 enum AppColors {
     static let brandPrimary = Color.adaptive(light: "#2563EB", dark: "#3B82F6")
-    static let brandPrimarySoft = Color.adaptive(light: "#EFF6FF", dark: "#1E3A8A", darkAlpha: 0.30)
+    static let brandAccentLight = Color.adaptive(light: "#60A5FA", dark: "#60A5FA")
+    static let brandPrimarySoft = Color.adaptive(light: "#2563EB", lightAlpha: 0.12, dark: "#3B82F6", darkAlpha: 0.22)
 
-    static let bgCanvas = Color.adaptive(light: "#F2F2F7", dark: "#000000")
-    static let bgSurface = Color.adaptive(light: "#FFFFFF", dark: "#1C1C1E")
-    static let bgSurfaceElevated = Color.adaptive(light: "#FFFFFF", dark: "#2C2C2E")
+    static let bgCanvas = Color.adaptive(light: "#F4F7FC", dark: "#05070D")
+    static let bgSurface = Color.adaptive(light: "#FFFFFF", lightAlpha: 0.72, dark: "#1C1C22", darkAlpha: 0.65)
+    static let bgSurfaceElevated = Color.adaptive(light: "#FFFFFF", lightAlpha: 0.82, dark: "#26262E", darkAlpha: 0.72)
 
-    static let textPrimary = Color.adaptive(light: "#111827", dark: "#F9FAFB")
-    static let textSecondary = Color.adaptive(light: "#6B7280", dark: "#9CA3AF")
-    static let textTertiary = Color.adaptive(light: "#9CA3AF", dark: "#636366")
+    static let textPrimary = Color.adaptive(light: "#0F172A", dark: "#F8FAFC")
+    static let textSecondary = Color.adaptive(light: "#475569", dark: "#94A3B8")
+    static let textTertiary = Color.adaptive(light: "#94A3B8", dark: "#64748B")
 
-    static let borderSubtle = Color.adaptive(light: "#E5E7EB", dark: "#FFFFFF", darkAlpha: 0.10)
-    static let borderElevatedDark = Color.adaptive(light: "#E5E7EB", lightAlpha: 0.5, dark: "#FFFFFF", darkAlpha: 0.08)
+    static let borderSubtle = Color.adaptive(light: "#0F172A", lightAlpha: 0.08, dark: "#FFFFFF", darkAlpha: 0.12)
+    static let borderElevatedDark = Color.adaptive(light: "#FFFFFF", lightAlpha: 0.75, dark: "#FFFFFF", darkAlpha: 0.16)
 
     static let income = Color.adaptive(light: "#16A34A", dark: "#22C55E")
     static let expense = Color.adaptive(light: "#DC2626", dark: "#EF4444")
     static let warning = Color.adaptive(light: "#D97706", dark: "#F59E0B")
     static let transfer = Color.adaptive(light: "#0284C7", dark: "#38BDF8")
 
-    /// Nền icon danh mục: 12% Light Mode / 20% Dark Mode
+    /// Specular rim gradient tạo hiệu ứng khúc xạ ánh sáng viền kính Liquid Glass
+    static func glassRimGradient(colorScheme: ColorScheme) -> LinearGradient {
+        if colorScheme == .dark {
+            return LinearGradient(
+                colors: [
+                    Color.white.opacity(0.32),
+                    Color.white.opacity(0.06),
+                    Color.white.opacity(0.16)
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+        } else {
+            return LinearGradient(
+                colors: [
+                    Color.white.opacity(0.95),
+                    Color.white.opacity(0.28),
+                    Color.white.opacity(0.65)
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+        }
+    }
+
+    /// Nền icon danh mục: 14% Light Mode / 22% Dark Mode
     static func categoryBackground(hex: String, colorScheme: ColorScheme) -> Color {
-        Color(hex: hex).opacity(colorScheme == .dark ? 0.20 : 0.12)
+        Color(hex: hex).opacity(colorScheme == .dark ? 0.22 : 0.14)
     }
 
     /// Màu thanh ngân sách tự động theo ngưỡng: <80% Xanh, 80–99% Cam, >=100% Đỏ
@@ -79,7 +105,7 @@ extension Color {
     }
 }
 
-// MARK: - Typography Tokens (Tuân thủ §3.1)
+// MARK: - Typography Tokens (§3.1)
 
 enum AppTypography {
     static let heroAmount = Font.system(size: 34, weight: .bold, design: .rounded)
@@ -106,14 +132,14 @@ enum AppSpacing {
     static let xxl: CGFloat = 32
 }
 
-// MARK: - Corner Radius Tokens (Concentric — §4.2)
+// MARK: - Corner Radius Tokens (Concentric Squircle — §4.2)
 
 enum AppRadius {
-    static let sheet: CGFloat = 26
-    static let card: CGFloat = 18
-    static let button: CGFloat = 14
-    static let numpadKey: CGFloat = 12
-    static let miniCard: CGFloat = 12
+    static let sheet: CGFloat = 28
+    static let card: CGFloat = 22
+    static let button: CGFloat = 16
+    static let numpadKey: CGFloat = 14
+    static let miniCard: CGFloat = 16
     static let badge: CGFloat = 10
     static let pill: CGFloat = 999
 }
@@ -121,8 +147,9 @@ enum AppRadius {
 // MARK: - Motion Tokens (§8.1)
 
 enum AppAnimation {
-    static let quickSpring = Animation.spring(response: 0.25, dampingFraction: 0.85)
-    static let sheetSpring = Animation.spring(response: 0.35, dampingFraction: 0.82)
+    static let quickSpring = Animation.spring(response: 0.28, dampingFraction: 0.82)
+    static let sheetSpring = Animation.spring(response: 0.36, dampingFraction: 0.80)
+    static let liquidSpring = Animation.spring(response: 0.38, dampingFraction: 0.76)
 }
 
 // MARK: - Haptic Feedback Manager (§8.2)

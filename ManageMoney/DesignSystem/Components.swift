@@ -1,30 +1,151 @@
 import SwiftUI
 
-// MARK: - App Card (§4.3 & §6.2)
+// MARK: - Ambient Liquid Glass Backdrop
+
+/// Nền chuyển sắc môi trường siêu dịu để các bề mặt Liquid Glass có độ trong suốt và chiều sâu thực thụ
+struct LiquidBackdropView: View {
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        ZStack {
+            AppColors.bgCanvas
+
+            GeometryReader { geo in
+                let w = geo.size.width
+                let h = geo.size.height
+
+                Circle()
+                    .fill(
+                        RadialGradient(
+                            colors: [
+                                Color(hex: "#3B82F6").opacity(colorScheme == .dark ? 0.24 : 0.14),
+                                Color.clear
+                            ],
+                            center: .center,
+                            startRadius: 10,
+                            endRadius: w * 0.75
+                        )
+                    )
+                    .frame(width: w * 1.2, height: w * 1.2)
+                    .position(x: w * 0.15, y: h * 0.08)
+
+                Circle()
+                    .fill(
+                        RadialGradient(
+                            colors: [
+                                Color(hex: "#06B6D4").opacity(colorScheme == .dark ? 0.18 : 0.11),
+                                Color.clear
+                            ],
+                            center: .center,
+                            startRadius: 10,
+                            endRadius: w * 0.65
+                        )
+                    )
+                    .frame(width: w, height: w)
+                    .position(x: w * 0.9, y: h * 0.28)
+
+                Circle()
+                    .fill(
+                        RadialGradient(
+                            colors: [
+                                Color(hex: "#8B5CF6").opacity(colorScheme == .dark ? 0.16 : 0.08),
+                                Color.clear
+                            ],
+                            center: .center,
+                            startRadius: 10,
+                            endRadius: w * 0.7
+                        )
+                    )
+                    .frame(width: w * 1.1, height: w * 1.1)
+                    .position(x: w * 0.5, y: h * 0.82)
+            }
+            .blur(radius: 40)
+        }
+        .ignoresSafeArea()
+    }
+}
+
+// MARK: - Liquid Glass Surface Modifier
+
+struct LiquidGlassModifier<S: InsettableShape>: ViewModifier {
+    @Environment(\.colorScheme) private var colorScheme
+    let shape: S
+    var material: Material = .ultraThinMaterial
+    var tint: Color? = nil
+    var showShadow: Bool = true
+
+    func body(content: Content) -> some View {
+        content
+            .background {
+                ZStack {
+                    shape.fill(material)
+                    if let tint {
+                        shape.fill(tint.opacity(colorScheme == .dark ? 0.14 : 0.08))
+                    } else {
+                        shape.fill(Color.white.opacity(colorScheme == .dark ? 0.04 : 0.35))
+                    }
+                }
+            }
+            .clipShape(shape)
+            .overlay {
+                shape
+                    .strokeBorder(AppColors.glassRimGradient(colorScheme: colorScheme), lineWidth: 1)
+            }
+            .shadow(
+                color: showShadow
+                    ? Color.black.opacity(colorScheme == .dark ? 0.35 : 0.06)
+                    : .clear,
+                radius: colorScheme == .dark ? 18 : 14,
+                x: 0,
+                y: colorScheme == .dark ? 8 : 5
+            )
+    }
+}
+
+extension View {
+    func liquidGlass(
+        cornerRadius: CGFloat = AppRadius.card,
+        material: Material = .ultraThinMaterial,
+        tint: Color? = nil,
+        showShadow: Bool = true
+    ) -> some View {
+        modifier(
+            LiquidGlassModifier(
+                shape: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous),
+                material: material,
+                tint: tint,
+                showShadow: showShadow
+            )
+        )
+    }
+
+    func liquidGlassCapsule(
+        material: Material = .ultraThinMaterial,
+        tint: Color? = nil,
+        showShadow: Bool = true
+    ) -> some View {
+        modifier(
+            LiquidGlassModifier(
+                shape: Capsule(),
+                material: material,
+                tint: tint,
+                showShadow: showShadow
+            )
+        )
+    }
+}
+
+// MARK: - App Card (Liquid Glass Card)
 
 struct AppCard<Content: View>: View {
-    @Environment(\.colorScheme) private var colorScheme
     var padding: CGFloat = AppSpacing.md
+    var tint: Color? = nil
     @ViewBuilder let content: () -> Content
 
     var body: some View {
         content()
             .padding(padding)
-            .background(AppColors.bgSurface)
-            .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous)
-                    .strokeBorder(
-                        colorScheme == .dark ? AppColors.borderElevatedDark : .clear,
-                        lineWidth: 0.5
-                    )
-            )
-            .shadow(
-                color: colorScheme == .dark ? .clear : Color.black.opacity(0.04),
-                radius: 8,
-                x: 0,
-                y: 2
-            )
+            .liquidGlass(cornerRadius: AppRadius.card, material: .ultraThinMaterial, tint: tint)
     }
 }
 
@@ -60,7 +181,7 @@ struct MoneyText: View {
     }
 }
 
-// MARK: - Category Icon Badge (§2.2 & §7)
+// MARK: - Category Icon Badge (Liquid Glass Orb)
 
 struct CategoryIconBadge: View {
     @Environment(\.colorScheme) private var colorScheme
@@ -72,16 +193,32 @@ struct CategoryIconBadge: View {
     var body: some View {
         ZStack {
             Circle()
+                .fill(.ultraThinMaterial)
+                .frame(width: diameter, height: diameter)
+            Circle()
                 .fill(AppColors.categoryBackground(hex: colorHex, colorScheme: colorScheme))
                 .frame(width: diameter, height: diameter)
+            Circle()
+                .strokeBorder(
+                    LinearGradient(
+                        colors: [
+                            Color.white.opacity(colorScheme == .dark ? 0.28 : 0.85),
+                            Color(hex: colorHex).opacity(0.25)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: 0.8
+                )
+                .frame(width: diameter, height: diameter)
             Image(systemName: iconName)
-                .font(.system(size: iconSize, weight: .medium))
+                .font(.system(size: iconSize, weight: .semibold))
                 .foregroundStyle(Color(hex: colorHex))
         }
     }
 }
 
-// MARK: - Button Styles (§6.3)
+// MARK: - Button Styles (Liquid Glass Buttons)
 
 struct PrimaryButtonStyle: ButtonStyle {
     var isLoading: Bool = false
@@ -100,10 +237,28 @@ struct PrimaryButtonStyle: ButtonStyle {
         .foregroundStyle(.white)
         .frame(maxWidth: .infinity)
         .frame(height: 52)
-        .background(AppColors.brandPrimary)
+        .background(
+            LinearGradient(
+                colors: [Color(hex: "#3B82F6"), Color(hex: "#1D4ED8")],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+        )
         .clipShape(RoundedRectangle(cornerRadius: AppRadius.button, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: AppRadius.button, style: .continuous)
+                .strokeBorder(
+                    LinearGradient(
+                        colors: [Color.white.opacity(0.6), Color.white.opacity(0.1)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    ),
+                    lineWidth: 1
+                )
+        )
+        .shadow(color: AppColors.brandPrimary.opacity(0.32), radius: 12, x: 0, y: 6)
         .scaleEffect(configuration.isPressed ? 0.97 : 1.0)
-        .opacity(!isEnabled ? 0.4 : (configuration.isPressed ? 0.85 : 1.0))
+        .opacity(!isEnabled ? 0.4 : (configuration.isPressed ? 0.88 : 1.0))
         .animation(AppAnimation.quickSpring, value: configuration.isPressed)
     }
 }
@@ -117,37 +272,44 @@ struct SecondaryButtonStyle: ButtonStyle {
             .foregroundStyle(AppColors.brandPrimary)
             .frame(maxWidth: .infinity)
             .frame(height: 48)
-            .background(AppColors.brandPrimarySoft)
-            .clipShape(RoundedRectangle(cornerRadius: AppRadius.miniCard, style: .continuous))
+            .liquidGlass(cornerRadius: AppRadius.button, material: .thinMaterial, tint: AppColors.brandPrimary, showShadow: false)
             .scaleEffect(configuration.isPressed ? 0.97 : 1.0)
             .opacity(!isEnabled ? 0.4 : (configuration.isPressed ? 0.85 : 1.0))
             .animation(AppAnimation.quickSpring, value: configuration.isPressed)
     }
 }
 
-// MARK: - Budget Progress Bar with Pace Marker (§6.4)
+// MARK: - Budget Progress Bar with Pace Marker (Liquid Glass Track)
 
 struct BudgetProgressBar: View {
-    let progress: Double // 0.0 ... 1.5+
-    let paceRatio: Double // 0.0 ... 1.0 (tỷ lệ ngày đã trôi qua trong chu kỳ)
+    let progress: Double
+    let paceRatio: Double
     var height: CGFloat = 10
 
     var body: some View {
         GeometryReader { geometry in
             let clampedProgress = min(max(progress, 0), 1.0)
             let clampedPace = min(max(paceRatio, 0), 1.0)
+            let fillColor = AppColors.budgetColor(ratio: progress)
 
             ZStack(alignment: .leading) {
                 Capsule()
-                    .fill(AppColors.borderSubtle.opacity(0.7))
+                    .fill(.thinMaterial)
+                    .overlay(Capsule().strokeBorder(AppColors.borderSubtle, lineWidth: 0.5))
                     .frame(height: height)
 
                 Capsule()
-                    .fill(AppColors.budgetColor(ratio: progress))
-                    .frame(width: geometry.size.width * clampedProgress, height: height)
+                    .fill(
+                        LinearGradient(
+                            colors: [fillColor.opacity(0.85), fillColor],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
+                    )
+                    .frame(width: max(clampedProgress > 0 ? height : 0, geometry.size.width * clampedProgress), height: height)
+                    .shadow(color: fillColor.opacity(0.35), radius: 4, x: 0, y: 1)
                     .animation(AppAnimation.sheetSpring, value: clampedProgress)
 
-                // Pace Marker (§6.4)
                 if paceRatio > 0 && paceRatio < 1 {
                     RoundedRectangle(cornerRadius: 1)
                         .fill(AppColors.textPrimary.opacity(0.75))
@@ -199,7 +361,7 @@ struct EmptyStateView: View {
     }
 }
 
-// MARK: - Undo Toast Banner (§6.6)
+// MARK: - Undo Toast Banner (Liquid Glass Capsule)
 
 struct UndoToastView: View {
     let message: String
@@ -209,11 +371,11 @@ struct UndoToastView: View {
         HStack(spacing: AppSpacing.sm) {
             Image(systemName: "trash.circle.fill")
                 .font(.system(size: 20, weight: .medium))
-                .foregroundStyle(.white.opacity(0.9))
+                .foregroundStyle(AppColors.expense)
 
             Text(message)
                 .font(AppTypography.subhead)
-                .foregroundStyle(.white)
+                .foregroundStyle(AppColors.textPrimary)
                 .lineLimit(1)
 
             Spacer()
@@ -223,15 +385,35 @@ struct UndoToastView: View {
                 onUndo()
             }
             .font(AppTypography.bodyBold)
-            .foregroundStyle(AppColors.warning)
+            .foregroundStyle(AppColors.brandPrimary)
             .frame(minWidth: 44, minHeight: 36)
         }
         .padding(.horizontal, AppSpacing.md)
-        .padding(.vertical, AppSpacing.sm)
-        .background(Color(hex: "#1F2937"))
-        .clipShape(RoundedRectangle(cornerRadius: AppRadius.button, style: .continuous))
-        .shadow(color: Color.black.opacity(0.2), radius: 12, x: 0, y: 4)
+        .padding(.vertical, AppSpacing.xs)
+        .liquidGlassCapsule(material: .regularMaterial)
         .padding(.horizontal, AppSpacing.md)
+    }
+}
+
+// MARK: - Bottom Sheet Presentation Modifiers (§4.2 & §6.6)
+
+extension View {
+    /// Bottom sheet chuẩn cho nội dung gọn/vừa: mở mặc định 1/2 màn hình (.medium), cho phép kéo lên .large
+    func compactBottomSheet() -> some View {
+        self
+            .presentationDetents([.medium, .large])
+            .presentationDragIndicator(.visible)
+            .presentationCornerRadius(AppRadius.sheet)
+            .presentationBackground(.ultraThinMaterial)
+    }
+
+    /// Bottom sheet cho màn hình nội dung dày (Quick Entry, Cài đặt, Danh sách dài)
+    func fullBottomSheet() -> some View {
+        self
+            .presentationDetents([.large])
+            .presentationDragIndicator(.visible)
+            .presentationCornerRadius(AppRadius.sheet)
+            .presentationBackground(.ultraThinMaterial)
     }
 }
 

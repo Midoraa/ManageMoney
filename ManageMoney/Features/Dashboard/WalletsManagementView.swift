@@ -82,6 +82,7 @@ struct WalletsManagementView: View {
             }
             .sheet(isPresented: $showAddWallet) {
                 AddWalletSheet()
+                    .compactBottomSheet()
             }
             .alert("Điều chỉnh số dư thực tế", isPresented: Binding(
                 get: { walletToAdjust != nil },

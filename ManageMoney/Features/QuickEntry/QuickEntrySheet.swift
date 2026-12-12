@@ -55,23 +55,35 @@ struct QuickEntrySheet: View {
     var body: some View {
         VStack(spacing: 0) {
             topHeaderBar
-            amountDisplaySection
-            if txType == .transfer {
-                transferWalletSection
-            } else {
-                categoryGridSection
+
+            ScrollView(.vertical, showsIndicators: false) {
+                VStack(spacing: 0) {
+                    amountDisplaySection
+                    if txType == .transfer {
+                        transferWalletSection
+                    } else {
+                        categoryGridSection
+                    }
+                    quickToolbarSection
+                    if let errorMessage {
+                        Text(errorMessage)
+                            .font(AppTypography.caption)
+                            .foregroundStyle(AppColors.expense)
+                            .padding(.top, AppSpacing.xxs)
+                            .padding(.bottom, AppSpacing.xs)
+                            .transition(.opacity)
+                    }
+                }
+                .frame(maxWidth: .infinity)
             }
-            quickToolbarSection
-            if let errorMessage {
-                Text(errorMessage)
-                    .font(AppTypography.caption)
-                    .foregroundStyle(AppColors.expense)
-                    .padding(.bottom, AppSpacing.xxs)
-                    .transition(.opacity)
-            }
+            .scrollBounceBehavior(.basedOnSize)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(LiquidBackdropView())
+        .safeAreaInset(edge: .bottom, spacing: 0) {
             numpadSection
         }
-        .background(AppColors.bgCanvas)
+        .ignoresSafeArea(.keyboard, edges: .bottom)
         .onAppear(perform: configureInitialState)
         .onChange(of: selectedPhotoItem) { _, newItem in
             guard let newItem else { return }
@@ -79,13 +91,11 @@ struct QuickEntrySheet: View {
         }
         .sheet(isPresented: $showDatePickerSheet) {
             DateSelectionSheet(date: $date)
-                .presentationDetents([.medium])
-                .presentationDragIndicator(.visible)
+                .compactBottomSheet()
         }
         .sheet(isPresented: $showTagSheet) {
             TagPickerSheet(selectedTagIDs: $selectedTags)
-                .presentationDetents([.medium])
-                .presentationDragIndicator(.visible)
+                .compactBottomSheet()
         }
         .alert("Ghi chú giao dịch", isPresented: $showNoteEditor) {
             TextField("Nhập ghi chú...", text: $note)
@@ -174,10 +184,8 @@ struct QuickEntrySheet: View {
                     }
                     .foregroundStyle(AppColors.textPrimary)
                     .padding(.horizontal, AppSpacing.sm)
-                    .padding(.vertical, 6)
-                    .background(AppColors.bgSurface)
-                    .clipShape(Capsule())
-                    .overlay(Capsule().strokeBorder(AppColors.borderSubtle, lineWidth: 0.5))
+                    .padding(.vertical, 7)
+                    .liquidGlassCapsule(material: .thinMaterial, showShadow: false)
                 }
                 .frame(minHeight: 36)
             }
@@ -279,8 +287,7 @@ struct QuickEntrySheet: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(AppSpacing.md)
-            .background(AppColors.bgSurface)
-            .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
+            .liquidGlass(cornerRadius: AppRadius.card, material: .ultraThinMaterial, showShadow: false)
         }
     }
 
@@ -299,9 +306,8 @@ struct QuickEntrySheet: View {
                             .font(AppTypography.caption)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 8)
-                            .background(AppColors.bgSurface)
                             .foregroundStyle(AppColors.textPrimary)
-                            .clipShape(Capsule())
+                            .liquidGlassCapsule(material: .ultraThinMaterial, showShadow: false)
                     }
 
                     // Note chip
@@ -314,9 +320,12 @@ struct QuickEntrySheet: View {
                             .lineLimit(1)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 8)
-                            .background(note.isEmpty ? AppColors.bgSurface : AppColors.brandPrimarySoft)
                             .foregroundStyle(note.isEmpty ? AppColors.textSecondary : AppColors.brandPrimary)
-                            .clipShape(Capsule())
+                            .liquidGlassCapsule(
+                                material: .ultraThinMaterial,
+                                tint: note.isEmpty ? nil : AppColors.brandPrimary,
+                                showShadow: false
+                            )
                     }
 
                     // Tag chip
@@ -331,9 +340,12 @@ struct QuickEntrySheet: View {
                         .font(AppTypography.caption)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 8)
-                        .background(selectedTags.isEmpty ? AppColors.bgSurface : AppColors.brandPrimarySoft)
                         .foregroundStyle(selectedTags.isEmpty ? AppColors.textSecondary : AppColors.brandPrimary)
-                        .clipShape(Capsule())
+                        .liquidGlassCapsule(
+                            material: .ultraThinMaterial,
+                            tint: selectedTags.isEmpty ? nil : AppColors.brandPrimary,
+                            showShadow: false
+                        )
                     }
 
                     // Receipt Photo + OCR Picker
@@ -349,9 +361,12 @@ struct QuickEntrySheet: View {
                         .font(AppTypography.caption)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 8)
-                        .background(receiptData == nil ? AppColors.bgSurface : AppColors.brandPrimarySoft)
                         .foregroundStyle(receiptData == nil ? AppColors.textSecondary : AppColors.brandPrimary)
-                        .clipShape(Capsule())
+                        .liquidGlassCapsule(
+                            material: .ultraThinMaterial,
+                            tint: receiptData == nil ? nil : AppColors.brandPrimary,
+                            showShadow: false
+                        )
                     }
                 }
                 .padding(.horizontal, AppSpacing.md)
@@ -383,7 +398,7 @@ struct QuickEntrySheet: View {
         .padding(.vertical, AppSpacing.xs)
     }
 
-    // MARK: - 5. Calculator Numpad (§6.5)
+    // MARK: - 5. Sticky Calculator Numpad & Save CTA (§6.5)
 
     private var numpadSection: some View {
         VStack(spacing: AppSpacing.xs) {
@@ -410,9 +425,18 @@ struct QuickEntrySheet: View {
             .padding(.top, AppSpacing.xxs)
         }
         .padding(.horizontal, AppSpacing.md)
-        .padding(.top, AppSpacing.xs)
-        .padding(.bottom, AppSpacing.md)
-        .background(AppColors.bgSurfaceElevated)
+        .padding(.top, AppSpacing.sm)
+        .padding(.bottom, AppSpacing.sm)
+        .background(
+            Rectangle()
+                .fill(.regularMaterial)
+                .overlay(alignment: .top) {
+                    Rectangle()
+                        .fill(AppColors.borderElevatedDark)
+                        .frame(height: 0.75)
+                }
+                .ignoresSafeArea(edges: .bottom)
+        )
     }
 
     private enum NumpadKey: Hashable {
@@ -462,8 +486,12 @@ struct QuickEntrySheet: View {
                     .foregroundStyle(key.isOperator ? AppColors.brandPrimary : AppColors.textPrimary)
                     .frame(maxWidth: .infinity)
                     .frame(height: 52)
-                    .background(key.isOperator ? AppColors.brandPrimarySoft : AppColors.bgCanvas)
-                    .clipShape(RoundedRectangle(cornerRadius: AppRadius.numpadKey, style: .continuous))
+                    .liquidGlass(
+                        cornerRadius: AppRadius.numpadKey,
+                        material: .thinMaterial,
+                        tint: key.isOperator ? AppColors.brandPrimary : nil,
+                        showShadow: false
+                    )
                 }
                 .buttonStyle(.plain)
             }

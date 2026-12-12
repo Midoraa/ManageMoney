@@ -82,8 +82,14 @@ struct SettingsView: View {
             .onAppear {
                 csvURL = ExportService.exportCSV(transactions: transactions)
             }
-            .sheet(isPresented: $showWallets) { WalletsManagementView() }
-            .sheet(isPresented: $showCategories) { CategoryManagementView() }
+            .sheet(isPresented: $showWallets) {
+                WalletsManagementView()
+                    .compactBottomSheet()
+            }
+            .sheet(isPresented: $showCategories) {
+                CategoryManagementView()
+                    .fullBottomSheet()
+            }
         }
     }
 }
@@ -196,7 +202,7 @@ struct CategoryManagementView: View {
                         }
                     }
                 }
-                .presentationDetents([.medium])
+                .compactBottomSheet()
             }
         }
     }

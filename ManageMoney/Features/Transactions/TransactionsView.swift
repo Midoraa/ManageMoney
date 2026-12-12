@@ -12,6 +12,7 @@ struct TransactionsView: View {
 
     @State private var selectedMonthDate: Date = .now
     @State private var isCalendarMode: Bool = false
+    @State private var isCalendarCollapsed: Bool = false
     @State private var selectedCalendarDay: Date? = nil
 
     @State private var searchText: String = ""
@@ -79,34 +80,50 @@ struct TransactionsView: View {
                 monthNavigatorBar
                 summaryStrip
 
-                if isCalendarMode {
-                    CalendarHeatmapView(
-                        referenceMonth: selectedMonthDate,
-                        transactions: allTransactions.filter { $0.date >= activeInterval.start && $0.date < activeInterval.end },
-                        selectedDay: $selectedCalendarDay,
-                        isPrivacyMode: appState.isPrivacyMode
-                    )
-                    .padding(.horizontal, AppSpacing.md)
-                    .padding(.bottom, AppSpacing.xs)
-                }
-
                 if groupedByDay.isEmpty {
                     ScrollView {
-                        EmptyStateView(
-                            icon: hasActiveFilter ? "magnifyingglass" : "doc.text",
-                            title: hasActiveFilter ? "Không tìm thấy giao dịch" : "Chưa có giao dịch kỳ này",
-                            subtitle: hasActiveFilter ? "Thử thay đổi bộ lọc hoặc từ khóa tìm kiếm." : "Mọi khoản thu chi trong tháng sẽ hiển thị gọn gàng tại đây.",
-                            buttonTitle: hasActiveFilter ? "Xóa bộ lọc" : "Ghi giao dịch mới"
-                        ) {
-                            if hasActiveFilter {
-                                clearFilters()
-                            } else {
-                                appState.showingQuickEntry = true
+                        VStack(spacing: AppSpacing.sm) {
+                            if isCalendarMode {
+                                CalendarHeatmapView(
+                                    referenceMonth: selectedMonthDate,
+                                    transactions: allTransactions.filter { $0.date >= activeInterval.start && $0.date < activeInterval.end },
+                                    selectedDay: $selectedCalendarDay,
+                                    isCollapsed: $isCalendarCollapsed,
+                                    isPrivacyMode: appState.isPrivacyMode
+                                )
+                                .padding(.horizontal, AppSpacing.md)
+                            }
+
+                            EmptyStateView(
+                                icon: hasActiveFilter ? "magnifyingglass" : "doc.text",
+                                title: hasActiveFilter ? "Không tìm thấy giao dịch" : "Chưa có giao dịch kỳ này",
+                                subtitle: hasActiveFilter ? "Thử thay đổi bộ lọc hoặc từ khóa tìm kiếm." : "Mọi khoản thu chi trong tháng sẽ hiển thị gọn gàng tại đây.",
+                                buttonTitle: hasActiveFilter ? "Xóa bộ lọc" : "Ghi giao dịch mới"
+                            ) {
+                                if hasActiveFilter {
+                                    clearFilters()
+                                } else {
+                                    appState.showingQuickEntry = true
+                                }
                             }
                         }
                     }
                 } else {
                     List {
+                        if isCalendarMode {
+                            Section {
+                                CalendarHeatmapView(
+                                    referenceMonth: selectedMonthDate,
+                                    transactions: allTransactions.filter { $0.date >= activeInterval.start && $0.date < activeInterval.end },
+                                    selectedDay: $selectedCalendarDay,
+                                    isCollapsed: $isCalendarCollapsed,
+                                    isPrivacyMode: appState.isPrivacyMode
+                                )
+                                .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
+                                .listRowBackground(Color.clear)
+                            }
+                        }
+
                         ForEach(groupedByDay, id: \.day) { group in
                             Section {
                                 ForEach(group.items) { tx in
@@ -156,10 +173,10 @@ struct TransactionsView: View {
                     }
                     .listStyle(.insetGrouped)
                     .scrollContentBackground(.hidden)
-                    .background(AppColors.bgCanvas)
+                    .background(Color.clear)
                 }
             }
-            .background(AppColors.bgCanvas)
+            .background(LiquidBackdropView())
             .navigationTitle("Sổ thu chi")
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $searchText, prompt: "Tìm ghi chú, danh mục, ví, #thẻ...")
@@ -191,8 +208,7 @@ struct TransactionsView: View {
             }
             .sheet(item: $editingTransaction) { tx in
                 QuickEntrySheet(editingTransaction: tx)
-                    .presentationDetents([.large])
-                    .presentationDragIndicator(.visible)
+                    .fullBottomSheet()
             }
             .sheet(isPresented: $showFilterSheet) {
                 TransactionFilterSheet(
@@ -206,8 +222,7 @@ struct TransactionsView: View {
                     filterReceiptOnly: $filterReceiptOnly,
                     onReset: clearFilters
                 )
-                .presentationDetents([.medium, .large])
-                .presentationDragIndicator(.visible)
+                .compactBottomSheet()
             }
         }
     }
@@ -246,7 +261,7 @@ struct TransactionsView: View {
         }
         .padding(.horizontal, AppSpacing.sm)
         .padding(.vertical, AppSpacing.xxs)
-        .background(AppColors.bgCanvas)
+        .background(Color.clear)
     }
 
     private var summaryStrip: some View {
@@ -276,8 +291,7 @@ struct TransactionsView: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 8)
-        .background(AppColors.bgSurface)
-        .clipShape(RoundedRectangle(cornerRadius: AppRadius.miniCard, style: .continuous))
+        .liquidGlass(cornerRadius: AppRadius.miniCard, material: .ultraThinMaterial, showShadow: false)
     }
 
     private func daySectionHeader(day: Date, items: [Transaction]) -> some View {

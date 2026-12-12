@@ -1,7 +1,7 @@
 # Bộ Rule Thiết Kế Giao Diện (UI Design System & Rules) — ManageMoney (iOS)
 
 > **Phạm vi áp dụng:** Toàn bộ màn hình, thành phần giao diện (Components), Widgets và Sheets trong ứng dụng iOS.  
-> **Tiêu chuẩn nền tảng:** Apple Human Interface Guidelines (iOS 17+), SwiftUI Native, hỗ trợ đầy đủ Light Mode, Dark Mode và Dynamic Type.
+> **Tiêu chuẩn nền tảng:** Apple Human Interface Guidelines — **Apple Liquid Glass Style**, SwiftUI Native, hỗ trợ đầy đủ Light Mode, Dark Mode và Dynamic Type.
 
 ---
 
@@ -105,9 +105,14 @@ Mọi padding, margin và gap phải là bội số của `4pt` (trừ đường
 | Thẻ Ví mini, Badge vuông | `10 pt` – `12 pt` |
 | Tag Chip, Segmented Control, Progress Bar, Icon tròn | `999 pt` (Capsule / Circle) |
 
-### 4.3. Viền & Đổ bóng (Borders & Elevation)
-- **Light Mode:** Card dùng nền `#FFFFFF` trên nền `#F2F2F7`, có thể thêm đổ bóng siêu nhẹ (`color: black 4%`, `radius: 8`, `y: 2`). Không dùng bóng đậm gây cảm giác cũ kỹ.
-- **Dark Mode:** Không đổ bóng. Dùng màu nền `bg.surface` (`#1C1C1E`) + viền `0.5pt` màu trắng opacity `8%` cho các phần tử nổi (Sheet, Popover, Card nổi).
+### 4.3. Chất liệu Liquid Glass, Viền khúc xạ & Độ sâu (Liquid Glass & Elevation)
+- **Nền môi trường (Ambient Liquid Backdrop):** Mọi màn hình chính dùng nền `LiquidBackdropView` với các vùng sáng tỏa tròn siêu dịu (xanh dương, xanh ngọc, tím nhạt) ở độ mờ thấp (`8%–24%`, blur `40pt`) để lớp kính phía trên thể hiện rõ độ trong suốt và chiều sâu.
+- **Bề mặt kính mờ (`liquidGlass` / `liquidGlassCapsule`):**
+  - Sử dụng vật liệu gốc SwiftUI (`.ultraThinMaterial`, `.thinMaterial`, `.regularMaterial`) kết hợp viền khúc xạ ánh sáng (`glassRimGradient`: sáng ở góc trên-trái, dịu ở giữa, phản chiếu nhẹ ở góc dưới-phải, độ dày `1pt`).
+  - Bo góc mềm hơn theo tinh thần Liquid Glass: Card `22pt`, Button `16pt`, Sheet `28pt`, Capsule `999pt`.
+- **Thanh điều hướng nổi (Floating Liquid Glass Tab Bar):**
+  - 4 tab chính nằm trong **viên thuốc kính nổi (Floating Glass Capsule)** tách khỏi cạnh dưới màn hình, có chỉ báo viên thuốc trượt mượt (`matchedGeometryEffect`) phía sau tab đang chọn.
+  - Nút thêm nhanh `+` tách riêng thành **nút tròn kính nổi (Floating Glass Orb `58×58pt`)** ở góc dưới bên phải (vùng ngón cái), dùng dải màu brand bóng kèm viền sáng phía trên.
 
 ---
 
@@ -163,15 +168,20 @@ Mọi padding, margin và gap phải là bội số của `4pt` (trừ đường
 - **Vạch nhịp độ (Pace Marker):** Vạch dọc rộng `2pt`, cao hơn thanh progress `4pt`, màu `text.primary` (opacity 70%) đánh dấu tỷ lệ ngày đã trôi qua trong tháng.
 
 ### 6.5. Bàn Phím Số Tích Hợp (Quick Entry Numpad)
-- Bố cục cố định 4 cột × 5 hàng (có hàng nút `Lưu` hoặc nút `Lưu` chiếm 2 ô góc dưới phải).
-- Nền bàn phím tách nhẹ với phần nội dung phía trên (`bg.canvas` hoặc `bg.surfaceElevated`).
+- **Ghim cố định đáy màn hình (Sticky Bottom Inset):** Toàn bộ cụm bàn phím số + nút `Lưu giao dịch` **bắt buộc ghim cố định** ở đáy màn hình bằng `.safeAreaInset(edge: .bottom, spacing: 0)` kèm đường kẻ `0.5pt` ở cạnh trên. Phần nội dung phía trên (số tiền, danh mục, ghi chú, thông báo lỗi) nằm trong `ScrollView` độc lập để bàn phím và nút `Lưu` **không bao giờ dịch chuyển** khi nội dung thay đổi.
+- **Khoảng cách đáy đồng nhất:** Nút `Lưu giao dịch` cách cạnh trên Safe Area (Home Indicator) cố định **`8 pt`** (`.padding(.bottom, AppSpacing.sm)`), nền bàn phím kéo tràn xuống hết vùng Safe Area đáy (`ignoresSafeArea(edges: .bottom)`).
+- Bố cục cố định 4 cột × 5 hàng (có hàng nút `Lưu` ở dưới cùng).
+- Nền bàn phím tách nhẹ với phần nội dung phía trên (`bg.surfaceElevated`).
 - Khi người dùng đang gõ phép tính (vd: `45.000 + 20.000`), nút `Lưu` tự động đổi nhãn thành `=` để tính kết quả trước; khi đã là số hoàn chỉnh, nút hiển thị `✓ Lưu`.
 
 ### 6.6. Thông Báo, Toast & Xác Nhận (Feedback & Modals)
 - **Không lạm dụng Alert Popup:**
   - Xóa 1 giao dịch đơn lẻ → Xóa ngay lập tức + hiện **Toast ở phía trên Tab Bar** trong **5 giây** với nút **`Hoàn tác`**.
   - Chỉ dùng **Confirmation Dialog / Alert** cho hành động không thể hoàn tác diện rộng (Xóa cả Ví có dữ liệu, Reset toàn bộ dữ liệu).
-- **Sheet:** Dùng chuẩn iOS Sheet có thanh kéo (Grabber) ở đỉnh, cho phép vuốt xuống để đóng. Nếu người dùng đã nhập số tiền mà vuốt đóng, giữ trạng thái nháp hoặc hỏi nhẹ để tránh mất dữ liệu.
+- **Sheet (Bottom Sheet):**
+  - **Mặc định 1/2 màn hình (`.medium`) cho nội dung gọn/vừa:** Mọi Bottom Sheet có nội dung không quá dài (Tạo Ngân sách, Tạo Mục tiêu, Tạo Lịch định kỳ, Thêm/Quản lý Ví, Chọn ngày, Gắn thẻ, Lọc nâng cao, Thêm danh mục) **bắt buộc đặt mặc định ở 1/2 màn hình** (`.presentationDetents([.medium, .large])`) kèm thanh kéo (Grabber) ở đỉnh để tối ưu thao tác 1 tay, cho phép kéo mở rộng lên toàn màn hình khi cần hoặc vuốt xuống để đóng.
+  - **Toàn màn hình (`.large`) cho nội dung dày:** Chỉ dùng cho màn hình có nhiều nhóm nội dung hoặc bàn phím số cố định (Quick Entry, Cài đặt, Quản lý danh sách danh mục).
+  - Nếu người dùng đã nhập số tiền ở Quick Entry mà vuốt đóng, giữ trạng thái nháp hoặc hỏi nhẹ để tránh mất dữ liệu.
 
 ---
 

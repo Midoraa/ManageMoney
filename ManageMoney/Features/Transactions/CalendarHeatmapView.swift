@@ -4,14 +4,20 @@ struct CalendarHeatmapView: View {
     let referenceMonth: Date
     let transactions: [Transaction]
     @Binding var selectedDay: Date?
+    @Binding var isCollapsed: Bool
     let isPrivacyMode: Bool
 
     private let weekdayLabels = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"]
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 4), count: 7)
 
-    private var daysInMonthGrid: [Date?] {
+    private var mondayCalendar: Calendar {
         var cal = Calendar.current
         cal.firstWeekday = 2 // Thứ 2
+        return cal
+    }
+
+    private var daysInMonthGrid: [Date?] {
+        let cal = mondayCalendar
         let comps = cal.dateComponents([.year, .month], from: referenceMonth)
         guard let firstOfMonth = cal.date(from: comps),
               let range = cal.range(of: .day, in: .month, for: firstOfMonth) else {
@@ -28,6 +34,32 @@ struct CalendarHeatmapView: View {
             }
         }
         return result
+    }
+
+    /// 7 ngày (T2–CN) của tuần chứa ngày đang chọn (hoặc hôm nay / đầu tháng) khi thu gọn 1 dòng
+    private var collapsedWeekDates: [Date?] {
+        let cal = mondayCalendar
+        let anchor: Date
+        if let selectedDay {
+            anchor = selectedDay
+        } else if cal.isDate(.now, equalTo: referenceMonth, toGranularity: .month) {
+            anchor = .now
+        } else {
+            let comps = cal.dateComponents([.year, .month], from: referenceMonth)
+            anchor = cal.date(from: comps) ?? referenceMonth
+        }
+
+        let startOfDay = cal.startOfDay(for: anchor)
+        let weekday = cal.component(.weekday, from: startOfDay)
+        let offsetFromMonday = (weekday + 5) % 7
+        guard let monday = cal.date(byAdding: .day, value: -offsetFromMonday, to: startOfDay) else {
+            return []
+        }
+        return (0..<7).map { cal.date(byAdding: .day, value: $0, to: monday) }
+    }
+
+    private var visibleDates: [Date?] {
+        isCollapsed ? collapsedWeekDates : daysInMonthGrid
     }
 
     private func expenseTotal(on day: Date) -> Decimal {
@@ -48,54 +80,100 @@ struct CalendarHeatmapView: View {
                 }
 
                 LazyVGrid(columns: columns, spacing: 6) {
-                    ForEach(Array(daysInMonthGrid.enumerated()), id: \.offset) { _, date in
+                    ForEach(Array(visibleDates.enumerated()), id: \.offset) { _, date in
                         if let date {
-                            let spent = expenseTotal(on: date)
-                            let isSelected = selectedDay.map { Calendar.current.isDate($0, inSameDayAs: date) } ?? false
-                            let isToday = Calendar.current.isDateInToday(date)
-
-                            Button {
-                                HapticManager.selection()
-                                if isSelected {
-                                    selectedDay = nil
-                                } else {
-                                    selectedDay = date
-                                }
-                            } label: {
-                                VStack(spacing: 2) {
-                                    Text("\(Calendar.current.component(.day, from: date))")
-                                        .font(AppTypography.caption)
-                                        .monospacedDigit()
-                                        .foregroundStyle(isSelected ? .white : (isToday ? AppColors.brandPrimary : AppColors.textPrimary))
-
-                                    if spent > 0 {
-                                        Text(isPrivacyMode ? "••" : CurrencyFormatter.formatCompactVND(spent))
-                                            .font(.system(size: 9, weight: .medium))
-                                            .monospacedDigit()
-                                            .lineLimit(1)
-                                            .minimumScaleFactor(0.6)
-                                            .foregroundStyle(isSelected ? .white.opacity(0.9) : AppColors.expense)
-                                    } else {
-                                        Text(" ")
-                                            .font(.system(size: 9))
-                                    }
-                                }
-                                .frame(maxWidth: .infinity)
-                                .frame(height: 40)
-                                .background(
-                                    isSelected
-                                        ? AppColors.brandPrimary
-                                        : (spent > 0 ? AppColors.expense.opacity(0.08) : Color.clear)
-                                )
-                                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                            }
-                            .buttonStyle(.plain)
+                            dayCell(for: date)
                         } else {
                             Color.clear.frame(height: 40)
                         }
                     }
                 }
+
+                // Thanh kéo thu gọn 1 dòng / mở rộng lịch tháng
+                Button {
+                    toggleCollapse()
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: isCollapsed ? "chevron.down" : "chevron.up")
+                            .font(.system(size: 11, weight: .semibold))
+                        Text(isCollapsed ? "Mở lịch tháng" : "Thu gọn 1 dòng")
+                            .font(AppTypography.micro)
+                    }
+                    .foregroundStyle(AppColors.textTertiary)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 24)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
             }
+        }
+        .gesture(
+            DragGesture(minimumDistance: 20, coordinateSpace: .local)
+                .onEnded { value in
+                    guard abs(value.translation.height) > abs(value.translation.width) else { return }
+                    if value.translation.height < -24 && !isCollapsed {
+                        toggleCollapse()
+                    } else if value.translation.height > 24 && isCollapsed {
+                        toggleCollapse()
+                    }
+                }
+        )
+    }
+
+    private func dayCell(for date: Date) -> some View {
+        let cal = mondayCalendar
+        let inCurrentMonth = cal.isDate(date, equalTo: referenceMonth, toGranularity: .month)
+        let spent = expenseTotal(on: date)
+        let isSelected = selectedDay.map { cal.isDate($0, inSameDayAs: date) } ?? false
+        let isToday = cal.isDateInToday(date)
+
+        return Button {
+            HapticManager.selection()
+            if isSelected {
+                selectedDay = nil
+            } else {
+                selectedDay = date
+            }
+        } label: {
+            VStack(spacing: 2) {
+                Text("\(cal.component(.day, from: date))")
+                    .font(AppTypography.caption)
+                    .monospacedDigit()
+                    .foregroundStyle(
+                        isSelected
+                            ? .white
+                            : (isToday ? AppColors.brandPrimary : AppColors.textPrimary)
+                    )
+
+                if spent > 0 {
+                    Text(isPrivacyMode ? "••" : CurrencyFormatter.formatCompactVND(spent))
+                        .font(.system(size: 9, weight: .medium))
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                        .foregroundStyle(isSelected ? .white.opacity(0.9) : AppColors.expense)
+                } else {
+                    Text(" ")
+                        .font(.system(size: 9))
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: 40)
+            .background(
+                isSelected
+                    ? AppColors.brandPrimary
+                    : (spent > 0 ? AppColors.expense.opacity(0.08) : Color.clear)
+            )
+            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .opacity(inCurrentMonth ? 1.0 : 0.35)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func toggleCollapse() {
+        HapticManager.selection()
+        withAnimation(AppAnimation.sheetSpring) {
+            isCollapsed.toggle()
         }
     }
 }

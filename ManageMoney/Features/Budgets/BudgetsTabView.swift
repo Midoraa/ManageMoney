@@ -56,7 +56,7 @@ struct BudgetsTabView: View {
                     .padding(.bottom, 100)
                 }
             }
-            .background(AppColors.bgCanvas)
+            .background(LiquidBackdropView())
             .navigationTitle("Kế hoạch tài chính")
             .navigationBarTitleDisplayMode(.large)
             .toolbar {
@@ -75,9 +75,18 @@ struct BudgetsTabView: View {
                     }
                 }
             }
-            .sheet(isPresented: $showAddBudget) { AddBudgetSheet() }
-            .sheet(isPresented: $showAddRecurring) { AddRecurringSheet() }
-            .sheet(isPresented: $showAddGoal) { AddGoalSheet() }
+            .sheet(isPresented: $showAddBudget) {
+                AddBudgetSheet()
+                    .compactBottomSheet()
+            }
+            .sheet(isPresented: $showAddRecurring) {
+                AddRecurringSheet()
+                    .compactBottomSheet()
+            }
+            .sheet(isPresented: $showAddGoal) {
+                AddGoalSheet()
+                    .compactBottomSheet()
+            }
             .alert("Nạp tiền vào mục tiêu", isPresented: Binding(
                 get: { goalToTopUp != nil },
                 set: { if !$0 { goalToTopUp = nil } }

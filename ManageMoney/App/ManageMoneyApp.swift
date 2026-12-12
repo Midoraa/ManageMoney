@@ -75,30 +75,40 @@ struct ManageMoneyApp: App {
     }
 
     private var lockScreenOverlay: some View {
-        VStack(spacing: AppSpacing.lg) {
-            Image(systemName: "lock.shield.fill")
-                .font(.system(size: 56))
-                .foregroundStyle(AppColors.brandPrimary)
+        ZStack {
+            LiquidBackdropView()
+                .opacity(0.92)
 
-            Text("ManageMoney đã khóa")
-                .font(AppTypography.screenTitle)
-                .foregroundStyle(AppColors.textPrimary)
+            AppCard(padding: AppSpacing.xl) {
+                VStack(spacing: AppSpacing.lg) {
+                    CategoryIconBadge(
+                        iconName: "lock.shield.fill",
+                        colorHex: "#2563EB",
+                        diameter: 72,
+                        iconSize: 34
+                    )
 
-            Text("Xác thực bằng Face ID để tiếp tục xem dữ liệu tài chính.")
-                .font(AppTypography.subhead)
-                .foregroundStyle(AppColors.textSecondary)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, AppSpacing.xl)
+                    VStack(spacing: AppSpacing.xs) {
+                        Text("ManageMoney đã khóa")
+                            .font(AppTypography.screenTitle)
+                            .foregroundStyle(AppColors.textPrimary)
 
-            Button("Mở khóa bằng Face ID") {
-                Task {
-                    appState.isUnlocked = await SecurityService.authenticate()
+                        Text("Xác thực bằng Face ID để tiếp tục xem dữ liệu tài chính.")
+                            .font(AppTypography.subhead)
+                            .foregroundStyle(AppColors.textSecondary)
+                            .multilineTextAlignment(.center)
+                    }
+
+                    Button("Mở khóa bằng Face ID") {
+                        Task {
+                            appState.isUnlocked = await SecurityService.authenticate()
+                        }
+                    }
+                    .buttonStyle(PrimaryButtonStyle())
                 }
             }
-            .buttonStyle(PrimaryButtonStyle())
-            .frame(maxWidth: 260)
+            .padding(.horizontal, AppSpacing.xl)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(AppColors.bgCanvas.opacity(0.95))
     }
 }
