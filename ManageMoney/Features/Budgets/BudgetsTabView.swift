@@ -307,7 +307,7 @@ struct BudgetsTabView: View {
 
                         HStack {
                             MoneyText(
-                                amount: goal.currentAmount,
+                                amount: goal.computedSavedAmount,
                                 compact: true,
                                 isPrivate: appState.isPrivacyMode,
                                 font: AppTypography.caption,
@@ -338,16 +338,24 @@ struct BudgetsTabView: View {
     // MARK: - Actions
 
     private func executeRecurringRule(_ rule: RecurringRule) {
-        let tx = Transaction(
-            type: rule.type,
-            amount: rule.amount,
-            date: .now,
-            note: rule.title,
-            wallet: rule.wallet ?? wallets.first,
-            category: rule.category,
-            recurringRule: rule
-        )
-        modelContext.insert(tx)
+        let today = Date.now
+        let cal = Calendar.current
+        // Chống tạo trùng giao dịch định kỳ trong cùng chu kỳ ngày khi đồng bộ đa thiết bị
+        let alreadyRecordedToday = (rule.generatedTransactions ?? []).contains {
+            !$0.isSoftDeleted && cal.isDate($0.date, inSameDayAs: today)
+        }
+        if !alreadyRecordedToday {
+            let tx = Transaction(
+                type: rule.type,
+                amount: rule.amount,
+                date: today,
+                note: rule.title,
+                wallet: rule.wallet ?? wallets.first,
+                category: rule.category,
+                recurringRule: rule
+            )
+            modelContext.insert(tx)
+        }
         rule.nextRunDate = FinanceCalculator.nextOccurrenceDate(
             from: rule.nextRunDate,
             frequency: rule.frequency,
@@ -358,10 +366,7 @@ struct BudgetsTabView: View {
     }
 
     private func topUpGoal(_ goal: SavingsGoal, amount: Decimal) {
-        goal.currentAmount += amount
-        if goal.currentAmount >= goal.targetAmount {
-            goal.isCompleted = true
-        }
+        // Event Ledger: chỉ ghi Transaction đóng góp (không cộng dồn trực tiếp vào goal.currentAmount để tránh conflict offline)
         let tx = Transaction(
             type: .expense,
             amount: amount,
@@ -372,6 +377,10 @@ struct BudgetsTabView: View {
         )
         modelContext.insert(tx)
         try? modelContext.save()
+        if goal.computedSavedAmount >= goal.targetAmount {
+            goal.isCompleted = true
+            try? modelContext.save()
+        }
         HapticManager.success()
     }
 

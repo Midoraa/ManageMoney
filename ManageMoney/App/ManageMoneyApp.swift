@@ -7,7 +7,7 @@ struct ManageMoneyApp: App {
     @State private var appState = AppState()
     @State private var isBlurredForPrivacy = false
 
-    let sharedModelContainer: ModelContainer = {
+    private let storeBootstrap: (container: ModelContainer, isCloudKitActive: Bool) = {
         let schema = Schema([
             Wallet.self,
             Category.self,
@@ -17,13 +17,37 @@ struct ManageMoneyApp: App {
             RecurringRule.self,
             SavingsGoal.self
         ])
-        let config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
+
+        // Ưu tiên khởi tạo SwiftData + Apple iCloud CloudKit Private Database + App Group
+        let cloudConfig = ModelConfiguration(
+            "ManageMoney",
+            schema: schema,
+            isStoredInMemoryOnly: false,
+            groupContainer: .identifier(CloudSyncConfig.appGroupIdentifier),
+            cloudKitDatabase: .private(CloudSyncConfig.cloudKitContainerIdentifier)
+        )
+
+        if let cloudContainer = try? ModelContainer(for: schema, configurations: [cloudConfig]) {
+            return (cloudContainer, true)
+        }
+
+        // Fallback an toàn về Local SwiftData khi chạy Simulator hoặc chưa có chứng chỉ CloudKit
+        let localConfig = ModelConfiguration(
+            "ManageMoney",
+            schema: schema,
+            isStoredInMemoryOnly: false,
+            cloudKitDatabase: .none
+        )
         do {
-            return try ModelContainer(for: schema, configurations: [config])
+            return (try ModelContainer(for: schema, configurations: [localConfig]), false)
         } catch {
             fatalError("Không thể khởi tạo SwiftData ModelContainer: \(error)")
         }
     }()
+
+    private var sharedModelContainer: ModelContainer {
+        storeBootstrap.container
+    }
 
     var body: some Scene {
         WindowGroup {
@@ -39,7 +63,16 @@ struct ManageMoneyApp: App {
             .preferredColorScheme(appState.appearance.colorScheme)
             .environment(\.locale, appState.language.locale)
             .onAppear {
-                DataSeeder.seedIfNeeded(context: sharedModelContainer.mainContext)
+                let mainContext = sharedModelContainer.mainContext
+                appState.syncMonitor.start(
+                    isCloudKitActive: storeBootstrap.isCloudKitActive,
+                    modelContext: mainContext
+                )
+                DataSeeder.seedIfNeeded(
+                    context: mainContext,
+                    isCloudKitActive: storeBootstrap.isCloudKitActive
+                )
+                DataDeduplicator.runIfNeeded(context: mainContext)
                 NotificationService.requestPermission()
                 if appState.isBiometricLockEnabled && !appState.isUnlocked {
                     Task {

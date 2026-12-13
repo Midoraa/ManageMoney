@@ -251,12 +251,13 @@ struct DashboardView: View {
                             }
                             .padding(AppSpacing.sm)
                             .frame(width: 146, alignment: .leading)
-                            .liquidGlass(cornerRadius: AppRadius.miniCard, material: .ultraThinMaterial, showShadow: false)
+                            .appleCardSurface(cornerRadius: AppRadius.miniCard)
                         }
                         .buttonStyle(.plain)
                     }
                 }
             }
+            .scrollClipDisabled()
         }
     }
 
@@ -342,7 +343,7 @@ struct DashboardView: View {
     // MARK: - 4. Recent Transactions Card
 
     private func recentTransactionsCard(limit: Int = 5) -> some View {
-        let recent = Array(transactions.prefix(limit))
+        let recent = Array(transactions.filter { !$0.isSoftDeleted }.prefix(limit))
         return AppCard(padding: AppSpacing.md) {
             VStack(alignment: .leading, spacing: AppSpacing.xs) {
                 HStack {

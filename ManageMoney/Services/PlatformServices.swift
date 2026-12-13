@@ -78,6 +78,32 @@ enum ReceiptOCRService {
     }
 }
 
+// MARK: - Receipt Image Compression for CloudKit CKAsset
+
+enum ImageCompressionService {
+    /// Thu nhỏ tối đa 1600px và nén JPEG 0.7 giúp đồng bộ CKAsset nhanh & tiết kiệm dung lượng iCloud
+    static func compressReceipt(_ data: Data, maxDimension: CGFloat = 1600, quality: CGFloat = 0.7) -> Data? {
+        guard let image = UIImage(data: data) else { return nil }
+        let size = image.size
+        let longestSide = max(size.width, size.height)
+
+        let targetImage: UIImage
+        if longestSide > maxDimension && longestSide > 0 {
+            let scale = maxDimension / longestSide
+            let newSize = CGSize(width: size.width * scale, height: size.height * scale)
+            let format = UIGraphicsImageRendererFormat.default()
+            format.scale = 1
+            let renderer = UIGraphicsImageRenderer(size: newSize, format: format)
+            targetImage = renderer.image { _ in
+                image.draw(in: CGRect(origin: .zero, size: newSize))
+            }
+        } else {
+            targetImage = image
+        }
+        return targetImage.jpegData(compressionQuality: quality)
+    }
+}
+
 // MARK: - Export CSV / JSON Service (§3.7 & §3.10)
 
 enum ExportService {
@@ -85,7 +111,7 @@ enum ExportService {
         let dateFormatter = ISO8601DateFormatter()
         var rows: [String] = ["Ngay,Loai,SoTien,TienTe,DanhMuc,Vi,ViNhan,GhiChu,The"]
 
-        for tx in transactions.sorted(by: { $0.date > $1.date }) {
+        for tx in transactions.filter({ !$0.isSoftDeleted }).sorted(by: { $0.date > $1.date }) {
             let dateStr = dateFormatter.string(from: tx.date)
             let typeStr = tx.type.displayName
             let amountStr = NSDecimalNumber(decimal: tx.amount).stringValue

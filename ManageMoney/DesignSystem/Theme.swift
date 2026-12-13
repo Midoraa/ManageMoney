@@ -8,15 +8,16 @@ enum AppColors {
     static let brandAccentLight = Color.adaptive(light: "#60A5FA", dark: "#60A5FA")
     static let brandPrimarySoft = Color.adaptive(light: "#2563EB", lightAlpha: 0.12, dark: "#3B82F6", darkAlpha: 0.22)
 
-    static let bgCanvas = Color.adaptive(light: "#F4F7FC", dark: "#05070D")
-    static let bgSurface = Color.adaptive(light: "#FFFFFF", lightAlpha: 0.72, dark: "#1C1C22", darkAlpha: 0.65)
-    static let bgSurfaceElevated = Color.adaptive(light: "#FFFFFF", lightAlpha: 0.82, dark: "#26262E", darkAlpha: 0.72)
+    /// Chuẩn màu hệ thống Apple UIKit/SwiftUI để đồng nhất tuyệt đối với List, Form, Sheet và Liquid Glass của iOS 26
+    static let bgCanvas = Color(uiColor: .systemGroupedBackground)
+    static let bgSurface = Color(uiColor: .secondarySystemGroupedBackground)
+    static let bgSurfaceElevated = Color(uiColor: .tertiarySystemGroupedBackground)
 
-    static let textPrimary = Color.adaptive(light: "#0F172A", dark: "#F8FAFC")
-    static let textSecondary = Color.adaptive(light: "#475569", dark: "#94A3B8")
-    static let textTertiary = Color.adaptive(light: "#94A3B8", dark: "#64748B")
+    static let textPrimary = Color(uiColor: .label)
+    static let textSecondary = Color(uiColor: .secondaryLabel)
+    static let textTertiary = Color(uiColor: .tertiaryLabel)
 
-    static let borderSubtle = Color.adaptive(light: "#0F172A", lightAlpha: 0.08, dark: "#FFFFFF", darkAlpha: 0.12)
+    static let borderSubtle = Color(uiColor: .separator).opacity(0.45)
     static let borderElevatedDark = Color.adaptive(light: "#FFFFFF", lightAlpha: 0.75, dark: "#FFFFFF", darkAlpha: 0.16)
 
     static let income = Color.adaptive(light: "#16A34A", dark: "#22C55E")

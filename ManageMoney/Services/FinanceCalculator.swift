@@ -4,10 +4,10 @@ import SwiftData
 /// Pure financial calculation engine — sử dụng 100% kiểu Decimal
 enum FinanceCalculator {
 
-    /// Tính số dư hiện tại của một ví
+    /// Tính số dư hiện tại của một ví (tự động bỏ qua các giao dịch đã xóa mềm)
     static func balance(for wallet: Wallet, transactions: [Transaction]) -> Decimal {
         var total = wallet.initialBalance
-        for tx in transactions {
+        for tx in transactions where !tx.isSoftDeleted {
             switch tx.type {
             case .expense:
                 if tx.wallet?.id == wallet.id {
@@ -88,7 +88,7 @@ enum FinanceCalculator {
         var totalIncome: Decimal = 0
         var totalExpense: Decimal = 0
 
-        for tx in transactions where tx.date >= interval.start && tx.date < interval.end {
+        for tx in transactions where !tx.isSoftDeleted && tx.date >= interval.start && tx.date < interval.end {
             switch tx.type {
             case .income:
                 totalIncome += tx.normalizedAmount
@@ -109,7 +109,8 @@ enum FinanceCalculator {
     ) -> Decimal {
         transactions
             .filter { tx in
-                guard tx.type == .expense,
+                guard !tx.isSoftDeleted,
+                      tx.type == .expense,
                       tx.date >= interval.start,
                       tx.date < interval.end else { return false }
                 if let budgetCategory = budget.category {

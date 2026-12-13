@@ -3,13 +3,13 @@ import SwiftData
 
 @Model
 final class Budget {
-    var id: UUID
+    var id: UUID = UUID()
     var category: Category? // nil = Ngân sách tổng toàn bộ chi tiêu
-    var limitAmount: Decimal
-    var periodRaw: String
-    var rolloverEnabled: Bool
-    var alertThresholdPercent: Int
-    var startDate: Date
+    var limitAmount: Decimal = 0
+    var periodRaw: String = BudgetPeriod.monthly.rawValue
+    var rolloverEnabled: Bool = false
+    var alertThresholdPercent: Int = 80
+    var startDate: Date = Date.now
 
     var period: BudgetPeriod {
         get { BudgetPeriod(rawValue: periodRaw) ?? .monthly }
@@ -41,18 +41,18 @@ final class Budget {
 
 @Model
 final class RecurringRule {
-    var id: UUID
-    var title: String
-    var typeRaw: String
-    var amount: Decimal
+    var id: UUID = UUID()
+    var title: String = ""
+    var typeRaw: String = TransactionType.expense.rawValue
+    var amount: Decimal = 0
     var wallet: Wallet?
     var category: Category?
-    var frequencyRaw: String
-    var interval: Int
-    var nextRunDate: Date
-    var autoCreate: Bool
-    var remindDaysBefore: Int
-    var isActive: Bool
+    var frequencyRaw: String = RecurringFrequency.monthly.rawValue
+    var interval: Int = 1
+    var nextRunDate: Date = Date.now
+    var autoCreate: Bool = false
+    var remindDaysBefore: Int = 1
+    var isActive: Bool = true
 
     @Relationship(deleteRule: .nullify, inverse: \Transaction.recurringRule)
     var generatedTransactions: [Transaction]?
@@ -98,21 +98,34 @@ final class RecurringRule {
 
 @Model
 final class SavingsGoal {
-    var id: UUID
-    var name: String
-    var targetAmount: Decimal
-    var currentAmount: Decimal
+    var id: UUID = UUID()
+    var name: String = ""
+    var targetAmount: Decimal = 0
+    /// Số dư gốc ban đầu (không cộng dồn trực tiếp khi nạp thêm; tổng thực tế được tính động từ `contributions` theo Event Ledger)
+    var currentAmount: Decimal = 0
     var targetDate: Date?
-    var iconName: String
-    var colorHex: String
-    var isCompleted: Bool
+    var iconName: String = "star.fill"
+    var colorHex: String = "#16A34A"
+    var isCompleted: Bool = false
 
     @Relationship(deleteRule: .nullify, inverse: \Transaction.savingsGoal)
     var contributions: [Transaction]?
 
+    /// Tổng số tiền đã tiết kiệm tính động theo Event Ledger (an toàn tuyệt đối khi nạp tiền offline trên nhiều iPhone/iPad)
+    var computedSavedAmount: Decimal {
+        let ledgerTotal = (contributions ?? [])
+            .filter { !$0.isSoftDeleted }
+            .reduce(Decimal.zero) { $0 + $1.normalizedAmount }
+        return currentAmount + ledgerTotal
+    }
+
     var progress: Double {
         guard targetAmount > 0 else { return 0 }
-        return NSDecimalNumber(decimal: currentAmount / targetAmount).doubleValue
+        return NSDecimalNumber(decimal: computedSavedAmount / targetAmount).doubleValue
+    }
+
+    var isGoalReached: Bool {
+        isCompleted || (targetAmount > 0 && computedSavedAmount >= targetAmount)
     }
 
     init(

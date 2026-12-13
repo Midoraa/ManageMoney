@@ -3,25 +3,28 @@ import SwiftData
 
 @Model
 final class Wallet {
-    var id: UUID
-    var name: String
-    var typeRaw: String
-    var currencyCode: String
-    var initialBalance: Decimal
+    var id: UUID = UUID()
+    var name: String = ""
+    var typeRaw: String = WalletType.cash.rawValue
+    var currencyCode: String = "VND"
+    var initialBalance: Decimal = 0
     var creditLimit: Decimal?
     var statementDay: Int?
     var dueDay: Int?
-    var includeInTotal: Bool
-    var iconName: String
-    var colorHex: String
-    var sortOrder: Int
-    var isArchived: Bool
+    var includeInTotal: Bool = true
+    var iconName: String = "banknote.fill"
+    var colorHex: String = "#2563EB"
+    var sortOrder: Int = 0
+    var isArchived: Bool = false
 
     @Relationship(deleteRule: .nullify, inverse: \Transaction.wallet)
     var outgoingTransactions: [Transaction]?
 
     @Relationship(deleteRule: .nullify, inverse: \Transaction.toWallet)
     var incomingTransfers: [Transaction]?
+
+    @Relationship(deleteRule: .nullify, inverse: \RecurringRule.wallet)
+    var recurringRules: [RecurringRule]?
 
     var type: WalletType {
         get { WalletType(rawValue: typeRaw) ?? .cash }

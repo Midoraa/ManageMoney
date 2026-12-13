@@ -61,4 +61,28 @@ final class FinanceCalculatorTests: XCTestCase {
         XCTAssertEqual(CurrencyFormatter.formatCompactVND(12_400_000), "12,4\u{00A0}Tr")
         XCTAssertEqual(CurrencyFormatter.formatCompactVND(450_000), "450k")
     }
+
+    func testSoftDeletedTransactionsExcludedFromBalancesAndSummary() {
+        let cash = Wallet(name: "Tiền mặt", type: .cash, initialBalance: 1_000_000)
+        let now = Date.now
+        let interval = DateInterval(start: now.addingTimeInterval(-3600), end: now.addingTimeInterval(3600))
+
+        let activeTx = Transaction(type: .expense, amount: 100_000, date: now, wallet: cash)
+        let deletedTx = Transaction(type: .expense, amount: 400_000, date: now, wallet: cash, deletedAt: now)
+
+        XCTAssertEqual(FinanceCalculator.balance(for: cash, transactions: [activeTx, deletedTx]), 900_000)
+        let sum = FinanceCalculator.summary(transactions: [activeTx, deletedTx], in: interval)
+        XCTAssertEqual(sum.expense, 100_000)
+    }
+
+    func testSavingsGoalComputedAmountUsesEventLedger() {
+        let goal = SavingsGoal(name: "Du lịch", targetAmount: 10_000_000)
+        let c1 = Transaction(type: .expense, amount: 1_500_000, savingsGoal: goal)
+        let c2 = Transaction(type: .expense, amount: 2_500_000, savingsGoal: goal)
+        let deletedContribution = Transaction(type: .expense, amount: 500_000, savingsGoal: goal, deletedAt: .now)
+        goal.contributions = [c1, c2, deletedContribution]
+
+        XCTAssertEqual(goal.computedSavedAmount, 4_000_000)
+        XCTAssertEqual(goal.progress, 0.4, accuracy: 0.0001)
+    }
 }

@@ -3,12 +3,39 @@ import SwiftData
 
 @MainActor
 enum DataSeeder {
-    static func seedIfNeeded(context: ModelContext) {
-        let existingCategories = (try? context.fetch(FetchDescriptor<Category>())) ?? []
-        guard existingCategories.isEmpty else { return }
+    // Deterministic UUIDs cho dữ liệu mặc định để chống trùng lặp khi nhiều thiết bị iPhone/iPad mở lần đầu song song
+    private enum SeedID {
+        static let cashWallet = UUID(uuidString: "10000000-0000-4000-8000-000000000001")!
+        static let bankWallet = UUID(uuidString: "10000000-0000-4000-8000-000000000002")!
+        static let momoWallet = UUID(uuidString: "10000000-0000-4000-8000-000000000003")!
 
-        // 1. Ví mặc định tối ưu cho người Việt
+        static let expenseCategories: [UUID] = (1...11).map {
+            UUID(uuidString: String(format: "20000000-0000-4000-8000-%012d", $0))!
+        }
+
+        static let incomeCategories: [UUID] = (1...5).map {
+            UUID(uuidString: String(format: "30000000-0000-4000-8000-%012d", $0))!
+        }
+
+        static let totalBudget = UUID(uuidString: "40000000-0000-4000-8000-000000000001")!
+        static let foodBudget = UUID(uuidString: "40000000-0000-4000-8000-000000000002")!
+    }
+
+    static func seedIfNeeded(context: ModelContext, isCloudKitActive: Bool = false) {
+        let existingCategories = (try? context.fetch(FetchDescriptor<Category>())) ?? []
+        let existingWallets = (try? context.fetch(FetchDescriptor<Wallet>())) ?? []
+        guard existingCategories.isEmpty && existingWallets.isEmpty else { return }
+
+        // Lớp 1 chống trùng lặp: Kiểm tra cờ đồng bộ iCloud Key-Value (nếu thiết bị khác đã seed thì chờ CloudKit kéo về)
+        let kvs = NSUbiquitousKeyValueStore.default
+        kvs.synchronize()
+        if isCloudKitActive && kvs.bool(forKey: CloudSyncConfig.seedFlagKVSKey) {
+            return
+        }
+
+        // 1. Ví mặc định với Deterministic UUID
         let cashWallet = Wallet(
+            id: SeedID.cashWallet,
             name: "Tiền mặt",
             type: .cash,
             initialBalance: 1_500_000,
@@ -17,6 +44,7 @@ enum DataSeeder {
             sortOrder: 0
         )
         let bankWallet = Wallet(
+            id: SeedID.bankWallet,
             name: "Ngân hàng",
             type: .bank,
             initialBalance: 12_400_000,
@@ -25,6 +53,7 @@ enum DataSeeder {
             sortOrder: 1
         )
         let momoWallet = Wallet(
+            id: SeedID.momoWallet,
             name: "Ví MoMo",
             type: .ewallet,
             initialBalance: 1_200_000,
@@ -52,6 +81,7 @@ enum DataSeeder {
         var seededExpenseCats: [Category] = []
         for (idx, spec) in expenseSpecs.enumerated() {
             let cat = Category(
+                id: SeedID.expenseCategories[idx],
                 name: spec.0,
                 type: .expense,
                 iconName: spec.1,
@@ -75,6 +105,7 @@ enum DataSeeder {
         var seededIncomeCats: [Category] = []
         for (idx, spec) in incomeSpecs.enumerated() {
             let cat = Category(
+                id: SeedID.incomeCategories[idx],
                 name: spec.0,
                 type: .income,
                 iconName: spec.1,
@@ -87,10 +118,10 @@ enum DataSeeder {
         }
 
         // 4. Ngân sách mẫu mặc định
-        let totalBudget = Budget(category: nil, limitAmount: 8_000_000, period: .monthly)
+        let totalBudget = Budget(id: SeedID.totalBudget, category: nil, limitAmount: 8_000_000, period: .monthly)
         context.insert(totalBudget)
         if let foodCat = seededExpenseCats.first {
-            context.insert(Budget(category: foodCat, limitAmount: 3_500_000, period: .monthly))
+            context.insert(Budget(id: SeedID.foodBudget, category: foodCat, limitAmount: 3_500_000, period: .monthly))
         }
 
         // 5. Một vài giao dịch mẫu giúp người dùng nhìn thấy giao diện trực quan ngay lần mở đầu
@@ -107,5 +138,9 @@ enum DataSeeder {
         }
 
         try? context.save()
+
+        // Đánh dấu đã seed lên iCloud Key-Value Store cho các thiết bị khác
+        kvs.set(true, forKey: CloudSyncConfig.seedFlagKVSKey)
+        kvs.synchronize()
     }
 }

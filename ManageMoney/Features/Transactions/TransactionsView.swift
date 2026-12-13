@@ -33,8 +33,12 @@ struct TransactionsView: View {
         filterType != nil || filterWalletId != nil || filterCategoryId != nil || filterTagId != nil || filterReceiptOnly || !searchText.isEmpty
     }
 
+    private var activeTransactions: [Transaction] {
+        allTransactions.filter { !$0.isSoftDeleted }
+    }
+
     private var filteredTransactions: [Transaction] {
-        allTransactions.filter { tx in
+        activeTransactions.filter { tx in
             guard tx.date >= activeInterval.start && tx.date < activeInterval.end else { return false }
 
             if let day = selectedCalendarDay {
@@ -86,7 +90,7 @@ struct TransactionsView: View {
                                 summaryStrip
                                 CalendarHeatmapView(
                                     referenceMonth: selectedMonthDate,
-                                    transactions: allTransactions.filter { $0.date >= activeInterval.start && $0.date < activeInterval.end },
+                                    transactions: activeTransactions.filter { $0.date >= activeInterval.start && $0.date < activeInterval.end },
                                     selectedDay: $selectedCalendarDay,
                                     isCollapsed: $isCalendarCollapsed,
                                     isPrivacyMode: appState.isPrivacyMode
@@ -118,7 +122,11 @@ struct TransactionsView: View {
             }
             .navigationTitle(appState.t("Sổ thu chi", en: "Transactions"))
             .navigationBarTitleDisplayMode(.inline)
-            .searchable(text: $searchText, prompt: appState.t("Tìm ghi chú, danh mục, ví, #thẻ...", en: "Search notes, categories, wallets, #tags..."))
+            .searchable(
+                text: $searchText,
+                placement: .navigationBarDrawer(displayMode: .automatic),
+                prompt: appState.t("Tìm ghi chú, danh mục, ví, #thẻ...", en: "Search notes, categories, wallets, #tags...")
+            )
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     Button {
@@ -177,7 +185,7 @@ struct TransactionsView: View {
                     if includeCalendarInList {
                         CalendarHeatmapView(
                             referenceMonth: selectedMonthDate,
-                            transactions: allTransactions.filter { $0.date >= activeInterval.start && $0.date < activeInterval.end },
+                            transactions: activeTransactions.filter { $0.date >= activeInterval.start && $0.date < activeInterval.end },
                             selectedDay: $selectedCalendarDay,
                             isCollapsed: $isCalendarCollapsed,
                             isPrivacyMode: appState.isPrivacyMode
@@ -205,7 +213,7 @@ struct TransactionsView: View {
                     Section {
                         CalendarHeatmapView(
                             referenceMonth: selectedMonthDate,
-                            transactions: allTransactions.filter { $0.date >= activeInterval.start && $0.date < activeInterval.end },
+                            transactions: activeTransactions.filter { $0.date >= activeInterval.start && $0.date < activeInterval.end },
                             selectedDay: $selectedCalendarDay,
                             isCollapsed: $isCalendarCollapsed,
                             isPrivacyMode: appState.isPrivacyMode
@@ -332,7 +340,7 @@ struct TransactionsView: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 8)
-        .liquidGlass(cornerRadius: AppRadius.miniCard, material: .ultraThinMaterial, showShadow: false)
+        .appleCardSurface(cornerRadius: AppRadius.miniCard)
     }
 
     private func daySectionHeader(day: Date, items: [Transaction]) -> some View {
@@ -377,6 +385,7 @@ struct TransactionsView: View {
 
     private func deleteWithUndo(_ tx: Transaction) {
         let snapshot = DeletedTransactionSnapshot(
+            id: tx.id,
             type: tx.type,
             amount: tx.amount,
             exchangeRate: tx.exchangeRate,
@@ -388,10 +397,15 @@ struct TransactionsView: View {
             tags: tx.tags ?? [],
             receiptImageData: tx.receiptImageData
         )
-        modelContext.delete(tx)
+        // Soft Delete (30 ngày) giúp tránh xung đột Xóa vs Sửa khi đồng bộ iCloud offline giữa iPhone và iPad
+        tx.deletedAt = .now
+        tx.updatedAt = .now
         try? modelContext.save()
         HapticManager.mediumImpact()
-        appState.showUndoToast(message: "Đã xóa giao dịch", snapshot: snapshot)
+        appState.showUndoToast(
+            message: appState.t("Đã xóa giao dịch", en: "Transaction deleted"),
+            snapshot: snapshot
+        )
     }
 
     private func clearFilters() {

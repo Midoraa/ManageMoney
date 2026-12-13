@@ -8,7 +8,21 @@ struct SettingsView: View {
 
     @State private var showWallets = false
     @State private var showCategories = false
+    @State private var showRecentlyDeleted = false
     @State private var csvURL: URL? = nil
+
+    private var deletedTransactionsCount: Int {
+        transactions.filter(\.isSoftDeleted).count
+    }
+
+    private var syncStatusColor: Color {
+        switch appState.syncMonitor.status {
+        case .available, .syncing: return AppColors.income
+        case .offline: return AppColors.warning
+        case .noAccount, .restricted, .temporarilyUnavailable: return AppColors.expense
+        case .localOnly: return AppColors.textSecondary
+        }
+    }
 
     var body: some View {
         @Bindable var bindableState = appState
@@ -67,19 +81,62 @@ struct SettingsView: View {
                     }
                 }
 
-                Section(appState.t("Sao lưu & Xuất dữ liệu", en: "Backup & Export")) {
+                Section {
+                    Button {
+                        Task {
+                            await appState.syncMonitor.refreshAccountStatus()
+                        }
+                    } label: {
+                        HStack(spacing: AppSpacing.sm) {
+                            Label(
+                                appState.t("Đồng bộ iCloud (iPhone & iPad)", en: "iCloud Sync (iPhone & iPad)"),
+                                systemImage: appState.syncMonitor.status.symbolName
+                            )
+                            .foregroundStyle(AppColors.textPrimary)
+
+                            Spacer()
+
+                            VStack(alignment: .trailing, spacing: 2) {
+                                Text(appState.syncMonitor.status.localizedTitle(for: appState.language))
+                                    .font(AppTypography.caption)
+                                    .foregroundStyle(syncStatusColor)
+                                if let lastSynced = appState.syncMonitor.lastSyncedAt {
+                                    Text(lastSynced, style: .relative)
+                                        .font(AppTypography.micro)
+                                        .foregroundStyle(AppColors.textTertiary)
+                                }
+                            }
+                        }
+                    }
+
+                    Button {
+                        showRecentlyDeleted = true
+                    } label: {
+                        HStack {
+                            Label(
+                                appState.t("Đã xóa gần đây (30 ngày)", en: "Recently Deleted (30 Days)"),
+                                systemImage: "trash"
+                            )
+                            .foregroundStyle(AppColors.textPrimary)
+                            Spacer()
+                            if deletedTransactionsCount > 0 {
+                                Text("\(deletedTransactionsCount)")
+                                    .font(AppTypography.caption)
+                                    .monospacedDigit()
+                                    .foregroundStyle(AppColors.textSecondary)
+                            }
+                        }
+                    }
+
                     if let csvURL {
                         ShareLink(item: csvURL) {
                             Label(appState.t("Xuất toàn bộ giao dịch (.CSV)", en: "Export all transactions (.CSV)"), systemImage: "tablecells")
                         }
                     }
-                    HStack {
-                        Label(appState.t("Đồng bộ iCloud", en: "iCloud Sync"), systemImage: "icloud")
-                        Spacer()
-                        Text(appState.t("Sẵn sàng (Offline-first)", en: "Ready (Offline-first)"))
-                            .font(AppTypography.caption)
-                            .foregroundStyle(AppColors.textSecondary)
-                    }
+                } header: {
+                    Text(appState.t("Đồng bộ iCloud & Sao lưu", en: "iCloud Sync & Backup"))
+                } footer: {
+                    Text(appState.syncMonitor.status.localizedDetail(for: appState.language))
                 }
 
                 Section(appState.t("Tích hợp nhanh iOS", en: "iOS Shortcuts")) {
@@ -105,6 +162,9 @@ struct SettingsView: View {
             }
             .onAppear {
                 csvURL = ExportService.exportCSV(transactions: transactions)
+                Task {
+                    await appState.syncMonitor.refreshAccountStatus()
+                }
             }
             .sheet(isPresented: $showWallets) {
                 WalletsManagementView()
@@ -113,6 +173,10 @@ struct SettingsView: View {
             .sheet(isPresented: $showCategories) {
                 CategoryManagementView()
                     .fullBottomSheet()
+            }
+            .sheet(isPresented: $showRecentlyDeleted) {
+                RecentlyDeletedTransactionsView()
+                    .compactBottomSheet()
             }
         }
     }
@@ -246,5 +310,96 @@ struct CategoryManagementView: View {
                 .compactBottomSheet()
             }
         }
+    }
+}
+
+// MARK: - Recently Deleted Transactions (30-Day Soft Delete Recovery)
+
+struct RecentlyDeletedTransactionsView: View {
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var modelContext
+    @Environment(AppState.self) private var appState
+    @Query(sort: \Transaction.updatedAt, order: .reverse) private var allTransactions: [Transaction]
+
+    private var deletedTransactions: [Transaction] {
+        allTransactions.filter(\.isSoftDeleted)
+    }
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if deletedTransactions.isEmpty {
+                    EmptyStateView(
+                        icon: "trash",
+                        title: appState.t("Thùng rác trống", en: "No Recently Deleted"),
+                        subtitle: appState.t(
+                            "Các giao dịch đã xóa sẽ được lưu tạm tại đây 30 ngày để bạn khôi phục khi cần.",
+                            en: "Deleted transactions are kept here for 30 days so you can recover them anytime."
+                        )
+                    )
+                } else {
+                    List {
+                        ForEach(deletedTransactions) { tx in
+                            TransactionRowView(
+                                transaction: tx,
+                                isPrivacyMode: appState.isPrivacyMode,
+                                showTimeInsteadOfDate: false
+                            )
+                            .swipeActions(edge: .leading, allowsFullSwipe: true) {
+                                Button {
+                                    restore(tx)
+                                } label: {
+                                    Label(appState.t("Khôi phục", en: "Restore"), systemImage: "arrow.uturn.backward")
+                                }
+                                .tint(AppColors.income)
+                            }
+                            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                                Button(role: .destructive) {
+                                    permanentlyDelete(tx)
+                                } label: {
+                                    Label(appState.t("Xóa vĩnh viễn", en: "Delete Permanently"), systemImage: "trash")
+                                }
+                            }
+                        }
+                    }
+                    .listStyle(.insetGrouped)
+                }
+            }
+            .navigationTitle(appState.t("Đã xóa gần đây", en: "Recently Deleted"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(appState.t("Đóng", en: "Close")) { dismiss() }
+                }
+                if !deletedTransactions.isEmpty {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button(appState.t("Dọn sạch", en: "Empty"), role: .destructive) {
+                            emptyTrash()
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func restore(_ tx: Transaction) {
+        tx.deletedAt = nil
+        tx.updatedAt = .now
+        try? modelContext.save()
+        HapticManager.success()
+    }
+
+    private func permanentlyDelete(_ tx: Transaction) {
+        modelContext.delete(tx)
+        try? modelContext.save()
+        HapticManager.mediumImpact()
+    }
+
+    private func emptyTrash() {
+        for tx in deletedTransactions {
+            modelContext.delete(tx)
+        }
+        try? modelContext.save()
+        HapticManager.mediumImpact()
     }
 }

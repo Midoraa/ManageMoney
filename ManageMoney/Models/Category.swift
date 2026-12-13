@@ -3,14 +3,14 @@ import SwiftData
 
 @Model
 final class Category {
-    var id: UUID
-    var name: String
-    var typeRaw: String // expense | income
-    var iconName: String
-    var colorHex: String
-    var sortOrder: Int
-    var isSystem: Bool
-    var isArchived: Bool
+    var id: UUID = UUID()
+    var name: String = ""
+    var typeRaw: String = TransactionType.expense.rawValue // expense | income
+    var iconName: String = "tag.fill"
+    var colorHex: String = "#2563EB"
+    var sortOrder: Int = 0
+    var isSystem: Bool = false
+    var isArchived: Bool = false
 
     var parent: Category?
 
@@ -19,6 +19,12 @@ final class Category {
 
     @Relationship(deleteRule: .nullify, inverse: \Transaction.category)
     var transactions: [Transaction]?
+
+    @Relationship(deleteRule: .nullify, inverse: \Budget.category)
+    var budgets: [Budget]?
+
+    @Relationship(deleteRule: .nullify, inverse: \RecurringRule.category)
+    var recurringRules: [RecurringRule]?
 
     var type: TransactionType {
         get { TransactionType(rawValue: typeRaw) ?? .expense }

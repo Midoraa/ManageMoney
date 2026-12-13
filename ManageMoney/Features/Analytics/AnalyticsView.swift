@@ -100,7 +100,7 @@ struct AnalyticsView: View {
 
     private var categorySlices: [CategorySlice] {
         let expenses = transactions.filter {
-            $0.type == .expense && $0.date >= activeInterval.start && $0.date < activeInterval.end
+            !$0.isSoftDeleted && $0.type == .expense && $0.date >= activeInterval.start && $0.date < activeInterval.end
         }
         let total = expenses.reduce(Decimal.zero) { $0 + $1.normalizedAmount }
         guard total > 0 else { return [] }

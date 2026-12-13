@@ -3,9 +3,9 @@ import SwiftData
 
 @Model
 final class Tag {
-    var id: UUID
-    var name: String
-    var colorHex: String
+    var id: UUID = UUID()
+    var name: String = ""
+    var colorHex: String = "#2563EB"
 
     @Relationship(inverse: \Transaction.tags)
     var transactions: [Transaction]?
@@ -19,14 +19,15 @@ final class Tag {
 
 @Model
 final class Transaction {
-    var id: UUID
-    var typeRaw: String
-    var amount: Decimal
-    var exchangeRate: Decimal
-    var date: Date
+    var id: UUID = UUID()
+    var typeRaw: String = TransactionType.expense.rawValue
+    var amount: Decimal = 0
+    var exchangeRate: Decimal = 1
+    var date: Date = Date.now
     var note: String?
-    var createdAt: Date
-    var updatedAt: Date
+    var createdAt: Date = Date.now
+    var updatedAt: Date = Date.now
+    var deletedAt: Date? = nil // Soft Delete: lưu vào "Đã xóa gần đây" 30 ngày để tránh mất dữ liệu khi xung đột offline
 
     var wallet: Wallet?
     var toWallet: Wallet?
@@ -41,6 +42,10 @@ final class Transaction {
     var type: TransactionType {
         get { TransactionType(rawValue: typeRaw) ?? .expense }
         set { typeRaw = newValue.rawValue }
+    }
+
+    var isSoftDeleted: Bool {
+        deletedAt != nil
     }
 
     /// Số tiền quy đổi theo tiền tệ mặc định
@@ -61,7 +66,8 @@ final class Transaction {
         tags: [Tag] = [],
         recurringRule: RecurringRule? = nil,
         savingsGoal: SavingsGoal? = nil,
-        receiptImageData: Data? = nil
+        receiptImageData: Data? = nil,
+        deletedAt: Date? = nil
     ) {
         self.id = id
         self.typeRaw = type.rawValue
@@ -78,5 +84,6 @@ final class Transaction {
         self.receiptImageData = receiptImageData
         self.createdAt = .now
         self.updatedAt = .now
+        self.deletedAt = deletedAt
     }
 }

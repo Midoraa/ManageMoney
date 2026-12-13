@@ -291,6 +291,7 @@ struct QuickEntrySheet: View {
             }
             .padding(.horizontal, AppSpacing.md)
         }
+        .scrollClipDisabled()
         .frame(height: 162)
     }
 
@@ -334,7 +335,7 @@ struct QuickEntrySheet: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(AppSpacing.md)
-            .liquidGlass(cornerRadius: AppRadius.card, material: .ultraThinMaterial, showShadow: false)
+            .appleCardSurface(cornerRadius: AppRadius.card)
         }
     }
 
@@ -343,81 +344,88 @@ struct QuickEntrySheet: View {
     private var quickToolbarSection: some View {
         VStack(spacing: AppSpacing.xs) {
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: AppSpacing.xs) {
-                    // Date chip
-                    Button {
-                        HapticManager.selection()
-                        showDatePickerSheet = true
-                    } label: {
-                        Label(shortDateLabel(date), systemImage: "calendar")
-                            .font(AppTypography.caption)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 8)
-                            .foregroundStyle(AppColors.textPrimary)
-                            .liquidGlassCapsule(material: .ultraThinMaterial, showShadow: false)
-                    }
+                AppleGlassGroup(spacing: AppSpacing.xs) {
+                    HStack(spacing: AppSpacing.xs) {
+                        // Date chip
+                        Button {
+                            HapticManager.selection()
+                            showDatePickerSheet = true
+                        } label: {
+                            Label(shortDateLabel(date), systemImage: "calendar")
+                                .font(AppTypography.caption)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 8)
+                                .foregroundStyle(AppColors.textPrimary)
+                                .liquidGlassCapsule(material: .ultraThinMaterial, showShadow: false)
+                        }
+                        .buttonStyle(.plain)
 
-                    // Note chip
-                    Button {
-                        HapticManager.selection()
-                        showNoteEditor = true
-                    } label: {
-                        Label(note.isEmpty ? "Ghi chú..." : note, systemImage: "pencil")
+                        // Note chip
+                        Button {
+                            HapticManager.selection()
+                            showNoteEditor = true
+                        } label: {
+                            Label(note.isEmpty ? "Ghi chú..." : note, systemImage: "pencil")
+                                .font(AppTypography.caption)
+                                .lineLimit(1)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 8)
+                                .foregroundStyle(note.isEmpty ? AppColors.textSecondary : AppColors.brandPrimary)
+                                .liquidGlassCapsule(
+                                    material: .ultraThinMaterial,
+                                    tint: note.isEmpty ? nil : AppColors.brandPrimary,
+                                    showShadow: false
+                                )
+                        }
+                        .buttonStyle(.plain)
+
+                        // Tag chip
+                        Button {
+                            HapticManager.selection()
+                            showTagSheet = true
+                        } label: {
+                            Label(
+                                selectedTags.isEmpty ? "Thẻ" : "\(selectedTags.count) thẻ",
+                                systemImage: "tag"
+                            )
                             .font(AppTypography.caption)
-                            .lineLimit(1)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 8)
-                            .foregroundStyle(note.isEmpty ? AppColors.textSecondary : AppColors.brandPrimary)
+                            .foregroundStyle(selectedTags.isEmpty ? AppColors.textSecondary : AppColors.brandPrimary)
                             .liquidGlassCapsule(
                                 material: .ultraThinMaterial,
-                                tint: note.isEmpty ? nil : AppColors.brandPrimary,
+                                tint: selectedTags.isEmpty ? nil : AppColors.brandPrimary,
                                 showShadow: false
                             )
-                    }
-
-                    // Tag chip
-                    Button {
-                        HapticManager.selection()
-                        showTagSheet = true
-                    } label: {
-                        Label(
-                            selectedTags.isEmpty ? "Thẻ" : "\(selectedTags.count) thẻ",
-                            systemImage: "tag"
-                        )
-                        .font(AppTypography.caption)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 8)
-                        .foregroundStyle(selectedTags.isEmpty ? AppColors.textSecondary : AppColors.brandPrimary)
-                        .liquidGlassCapsule(
-                            material: .ultraThinMaterial,
-                            tint: selectedTags.isEmpty ? nil : AppColors.brandPrimary,
-                            showShadow: false
-                        )
-                    }
-
-                    // Receipt Photo + OCR Picker
-                    PhotosPicker(selection: $selectedPhotoItem, matching: .images) {
-                        HStack(spacing: 4) {
-                            if isScanningOCR {
-                                ProgressView().controlSize(.mini)
-                            } else {
-                                Image(systemName: receiptData == nil ? "camera" : "checkmark.circle.fill")
-                            }
-                            Text(receiptData == nil ? "Hóa đơn" : "Đã đính kèm")
                         }
-                        .font(AppTypography.caption)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 8)
-                        .foregroundStyle(receiptData == nil ? AppColors.textSecondary : AppColors.brandPrimary)
-                        .liquidGlassCapsule(
-                            material: .ultraThinMaterial,
-                            tint: receiptData == nil ? nil : AppColors.brandPrimary,
-                            showShadow: false
-                        )
+                        .buttonStyle(.plain)
+
+                        // Receipt Photo + OCR Picker
+                        PhotosPicker(selection: $selectedPhotoItem, matching: .images) {
+                            HStack(spacing: 4) {
+                                if isScanningOCR {
+                                    ProgressView().controlSize(.mini)
+                                } else {
+                                    Image(systemName: receiptData == nil ? "camera" : "checkmark.circle.fill")
+                                }
+                                Text(receiptData == nil ? "Hóa đơn" : "Đã đính kèm")
+                            }
+                            .font(AppTypography.caption)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 8)
+                            .foregroundStyle(receiptData == nil ? AppColors.textSecondary : AppColors.brandPrimary)
+                            .liquidGlassCapsule(
+                                material: .ultraThinMaterial,
+                                tint: receiptData == nil ? nil : AppColors.brandPrimary,
+                                showShadow: false
+                            )
+                        }
                     }
                 }
                 .padding(.horizontal, AppSpacing.md)
+                .padding(.vertical, 2)
             }
+            .scrollClipDisabled()
 
             // Smart note chips
             if txType != .transfer {
@@ -433,13 +441,15 @@ struct QuickEntrySheet: View {
                                     .foregroundStyle(note == suggestion ? AppColors.brandPrimary : AppColors.textSecondary)
                                     .padding(.horizontal, 10)
                                     .padding(.vertical, 5)
-                                    .background(note == suggestion ? AppColors.brandPrimarySoft : AppColors.bgSurface.opacity(0.7))
+                                    .background(note == suggestion ? AppColors.brandPrimarySoft : AppColors.bgSurface)
                                     .clipShape(Capsule())
                             }
+                            .buttonStyle(.plain)
                         }
                     }
                     .padding(.horizontal, AppSpacing.md)
                 }
+                .scrollClipDisabled()
             }
         }
         .padding(.vertical, AppSpacing.xs)
@@ -550,11 +560,9 @@ struct QuickEntrySheet: View {
                     .foregroundStyle(key.isOperator ? AppColors.brandPrimary : AppColors.textPrimary)
                     .frame(maxWidth: .infinity)
                     .frame(height: 52)
-                    .liquidGlass(
+                    .appleCardSurface(
                         cornerRadius: AppRadius.numpadKey,
-                        material: .thinMaterial,
-                        tint: key.isOperator ? AppColors.brandPrimary : nil,
-                        showShadow: false
+                        tint: key.isOperator ? AppColors.brandPrimary : nil
                     )
                 }
                 .buttonStyle(.plain)
@@ -689,9 +697,8 @@ struct QuickEntrySheet: View {
         defer { isScanningOCR = false }
 
         guard let rawData = try? await item.loadTransferable(type: Data.self) else { return }
-        // Nén ảnh tối ưu dung lượng (§6.3)
-        if let uiImage = UIImage(data: rawData),
-           let compressed = uiImage.jpegData(compressionQuality: 0.6) {
+        // Nén ảnh tối ưu dung lượng (max 1600px, JPEG 0.7) cho đồng bộ CloudKit CKAsset
+        if let compressed = ImageCompressionService.compressReceipt(rawData, maxDimension: 1600, quality: 0.7) {
             receiptData = compressed
             let result = await ReceiptOCRService.scanReceipt(imageData: compressed)
             if let detected = result.detectedAmount, calc.currentDecimal == 0 {

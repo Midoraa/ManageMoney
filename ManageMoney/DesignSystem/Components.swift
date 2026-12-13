@@ -1,71 +1,65 @@
 import SwiftUI
 
-// MARK: - Ambient Liquid Glass Backdrop
+// MARK: - Apple System Grouped Backdrop
 
-/// Nền chuyển sắc môi trường siêu dịu để các bề mặt Liquid Glass có độ trong suốt và chiều sâu thực thụ
+/// Nền hệ thống chuẩn Apple (.systemGroupedBackground) đồng nhất hoàn toàn giữa ScrollView, List, Form và Sheet trên iOS 26
 struct LiquidBackdropView: View {
-    @Environment(\.colorScheme) private var colorScheme
-
     var body: some View {
-        ZStack {
-            AppColors.bgCanvas
-
-            GeometryReader { geo in
-                let w = geo.size.width
-                let h = geo.size.height
-
-                Circle()
-                    .fill(
-                        RadialGradient(
-                            colors: [
-                                Color(hex: "#3B82F6").opacity(colorScheme == .dark ? 0.24 : 0.14),
-                                Color.clear
-                            ],
-                            center: .center,
-                            startRadius: 10,
-                            endRadius: w * 0.75
-                        )
-                    )
-                    .frame(width: w * 1.2, height: w * 1.2)
-                    .position(x: w * 0.15, y: h * 0.08)
-
-                Circle()
-                    .fill(
-                        RadialGradient(
-                            colors: [
-                                Color(hex: "#06B6D4").opacity(colorScheme == .dark ? 0.18 : 0.11),
-                                Color.clear
-                            ],
-                            center: .center,
-                            startRadius: 10,
-                            endRadius: w * 0.65
-                        )
-                    )
-                    .frame(width: w, height: w)
-                    .position(x: w * 0.9, y: h * 0.28)
-
-                Circle()
-                    .fill(
-                        RadialGradient(
-                            colors: [
-                                Color(hex: "#8B5CF6").opacity(colorScheme == .dark ? 0.16 : 0.08),
-                                Color.clear
-                            ],
-                            center: .center,
-                            startRadius: 10,
-                            endRadius: w * 0.7
-                        )
-                    )
-                    .frame(width: w * 1.1, height: w * 1.1)
-                    .position(x: w * 0.5, y: h * 0.82)
-            }
-            .blur(radius: 40)
-        }
-        .ignoresSafeArea()
+        AppColors.bgCanvas
+            .ignoresSafeArea()
     }
 }
 
-// MARK: - Liquid Glass Surface Modifier
+// MARK: - Apple Native GlassEffectContainer Wrapper (iOS 26+)
+
+/// Nhóm các nút/chip Liquid Glass vào GlassEffectContainer chuẩn Apple để không bị bóng xám hay lỗi cắt viền
+struct AppleGlassGroup<Content: View>: View {
+    var spacing: CGFloat = AppSpacing.xs
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) {
+            GlassEffectContainer(spacing: spacing) {
+                content()
+            }
+        } else {
+            content()
+        }
+        #else
+        content()
+        #endif
+    }
+}
+
+// MARK: - Apple Native Grouped Card Surface (Content Layer)
+
+/// Bề mặt Card chuẩn Apple HIG iOS 26 cho lớp nội dung: dùng .secondarySystemGroupedBackground thay vì .glassEffect để tránh viền/bóng xám khi cuộn
+struct AppleCardSurfaceModifier<S: InsettableShape>: ViewModifier {
+    @Environment(\.colorScheme) private var colorScheme
+    let shape: S
+    var tint: Color? = nil
+
+    func body(content: Content) -> some View {
+        content
+            .background {
+                ZStack {
+                    shape.fill(AppColors.bgSurface)
+                    if let tint {
+                        shape.fill(tint.opacity(colorScheme == .dark ? 0.14 : 0.08))
+                    }
+                }
+            }
+            .clipShape(shape)
+            .overlay {
+                if colorScheme == .dark {
+                    shape.strokeBorder(Color.white.opacity(0.08), lineWidth: 0.5)
+                }
+            }
+    }
+}
+
+// MARK: - Liquid Glass Surface Modifier (Interactive Controls & Floating Chrome Only)
 
 struct LiquidGlassModifier<S: InsettableShape>: ViewModifier {
     @Environment(\.colorScheme) private var colorScheme
@@ -79,10 +73,10 @@ struct LiquidGlassModifier<S: InsettableShape>: ViewModifier {
         if #available(iOS 26.0, *) {
             if let tint {
                 content
-                    .glassEffect(.regular.tint(tint.opacity(colorScheme == .dark ? 0.16 : 0.08)), in: shape)
+                    .glassEffect(.regular.tint(tint.opacity(colorScheme == .dark ? 0.22 : 0.12)).interactive(), in: shape)
             } else {
                 content
-                    .glassEffect(.regular, in: shape)
+                    .glassEffect(.regular.interactive(), in: shape)
             }
         } else {
             fallbackGlassBody(content)
@@ -98,29 +92,42 @@ struct LiquidGlassModifier<S: InsettableShape>: ViewModifier {
                 ZStack {
                     shape.fill(material)
                     if let tint {
-                        shape.fill(tint.opacity(colorScheme == .dark ? 0.14 : 0.08))
+                        shape.fill(tint.opacity(colorScheme == .dark ? 0.16 : 0.10))
                     } else {
-                        shape.fill(Color.white.opacity(colorScheme == .dark ? 0.04 : 0.35))
+                        shape.fill(AppColors.bgSurface.opacity(colorScheme == .dark ? 0.6 : 0.85))
                     }
                 }
             }
             .clipShape(shape)
             .overlay {
                 shape
-                    .strokeBorder(AppColors.glassRimGradient(colorScheme: colorScheme), lineWidth: 1)
+                    .strokeBorder(AppColors.borderSubtle, lineWidth: 0.5)
             }
             .shadow(
                 color: showShadow
-                    ? Color.black.opacity(colorScheme == .dark ? 0.35 : 0.06)
+                    ? Color.black.opacity(colorScheme == .dark ? 0.3 : 0.05)
                     : .clear,
-                radius: colorScheme == .dark ? 18 : 14,
+                radius: 8,
                 x: 0,
-                y: colorScheme == .dark ? 8 : 5
+                y: 3
             )
     }
 }
 
 extension View {
+    /// Bề mặt Card chuẩn Apple (dùng cho thẻ nội dung, ví, biểu đồ, phím số)
+    func appleCardSurface(
+        cornerRadius: CGFloat = AppRadius.card,
+        tint: Color? = nil
+    ) -> some View {
+        modifier(
+            AppleCardSurfaceModifier(
+                shape: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous),
+                tint: tint
+            )
+        )
+    }
+
     func liquidGlass(
         cornerRadius: CGFloat = AppRadius.card,
         material: Material = .ultraThinMaterial,
@@ -153,7 +160,7 @@ extension View {
     }
 }
 
-// MARK: - App Card (Liquid Glass Card)
+// MARK: - App Card (Apple Native Grouped Card)
 
 struct AppCard<Content: View>: View {
     var padding: CGFloat = AppSpacing.md
@@ -163,7 +170,7 @@ struct AppCard<Content: View>: View {
     var body: some View {
         content()
             .padding(padding)
-            .liquidGlass(cornerRadius: AppRadius.card, material: .ultraThinMaterial, tint: tint)
+            .appleCardSurface(cornerRadius: AppRadius.card, tint: tint)
     }
 }
 
@@ -436,10 +443,11 @@ struct UndoToastView: View {
     }
 }
 
-// MARK: - Standalone Liquid Glass Quick Add (+) Action Button
+// MARK: - Standalone Liquid Glass Quick Add (+) Action Button (iOS 17–18 Fallback)
 
 struct QuickAddFloatingButton: View {
     let action: () -> Void
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         Button {
@@ -450,9 +458,9 @@ struct QuickAddFloatingButton: View {
             if #available(iOS 26.0, *) {
                 Image(systemName: "plus")
                     .font(.system(size: 22, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(AppColors.textPrimary)
                     .frame(width: 56, height: 56)
-                    .glassEffect(.regular.tint(AppColors.brandPrimary).interactive(), in: .circle)
+                    .glassEffect(.regular.interactive(), in: .circle)
             } else {
                 fallbackOrbLabel
             }
@@ -465,41 +473,49 @@ struct QuickAddFloatingButton: View {
     }
 
     private var fallbackOrbLabel: some View {
-        Image(systemName: "plus")
-            .font(.system(size: 22, weight: .semibold))
-            .foregroundStyle(.white)
-            .frame(width: 56, height: 56)
-            .background(
-                LinearGradient(
-                    colors: [Color(hex: "#3B82F6"), Color(hex: "#1D4ED8")],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                ),
-                in: Circle()
-            )
-            .overlay(
-                Circle()
-                    .strokeBorder(
-                        LinearGradient(
-                            colors: [Color.white.opacity(0.65), Color.white.opacity(0.12)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
-                        lineWidth: 1
-                    )
-            )
-            .shadow(color: AppColors.brandPrimary.opacity(0.35), radius: 12, x: 0, y: 6)
+        ZStack {
+            Circle()
+                .fill(.ultraThinMaterial)
+            Circle()
+                .fill(colorScheme == .dark ? Color.white.opacity(0.08) : Color.white.opacity(0.55))
+            Circle()
+                .strokeBorder(AppColors.glassRimGradient(colorScheme: colorScheme), lineWidth: 1)
+            Image(systemName: "plus")
+                .font(.system(size: 22, weight: .semibold))
+                .foregroundStyle(AppColors.textPrimary)
+        }
+        .frame(width: 56, height: 56)
+        .shadow(
+            color: colorScheme == .dark ? Color.black.opacity(0.45) : Color(hex: "#0F172A").opacity(0.12),
+            radius: 14,
+            x: 0,
+            y: 6
+        )
     }
 }
 
 extension View {
-    /// Đặt nút hành động (+) tách biệt ở góc dưới phải, tự động nằm trên Tab Bar & Search Bar của Apple mà không đè nội dung
+    /// Trên iOS 26+, nút (+) được đặt trực tiếp bên cạnh phải thanh Tab Bar dưới dạng orb Liquid Glass độc lập.
+    /// Trên iOS 17–18, hiển thị nút (+) Liquid Glass nổi ở góc dưới phải mà không đè nội dung.
+    @ViewBuilder
     func withQuickAddAction(action: @escaping () -> Void) -> some View {
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) {
+            self
+        } else {
+            self.safeAreaInset(edge: .bottom, alignment: .trailing, spacing: 0) {
+                QuickAddFloatingButton(action: action)
+                    .padding(.trailing, AppSpacing.md)
+                    .padding(.bottom, AppSpacing.sm)
+            }
+        }
+        #else
         self.safeAreaInset(edge: .bottom, alignment: .trailing, spacing: 0) {
             QuickAddFloatingButton(action: action)
                 .padding(.trailing, AppSpacing.md)
                 .padding(.bottom, AppSpacing.sm)
         }
+        #endif
     }
 }
 
