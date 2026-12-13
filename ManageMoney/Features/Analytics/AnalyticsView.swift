@@ -356,9 +356,12 @@ struct AnalyticsView: View {
                                 CategoryIconBadge(
                                     iconName: slice.iconName,
                                     colorHex: slice.colorHex,
-                                    diameter: 34,
-                                    iconSize: 16
+                                    diameter: 28,
+                                    iconSize: 18
                                 )
+                                Circle()
+                                    .fill(Color(hex: slice.colorHex))
+                                    .frame(width: 6, height: 6)
                                 Text(slice.name)
                                     .font(AppTypography.body)
                                     .foregroundStyle(AppColors.textPrimary)

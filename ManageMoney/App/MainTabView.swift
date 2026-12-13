@@ -42,7 +42,7 @@ struct MainTabView: View {
 
             Color.clear
                 .tabItem {
-                    Label(appState.t("Thêm", en: "Add"), systemImage: "plus.circle.fill")
+                    Label(appState.t("Thêm", en: "Add"), systemImage: "plus.circle")
                 }
                 .tag(quickAddTabTag)
 

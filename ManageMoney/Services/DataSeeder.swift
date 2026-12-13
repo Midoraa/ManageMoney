@@ -28,7 +28,7 @@ enum DataSeeder {
             name: "Ví MoMo",
             type: .ewallet,
             initialBalance: 1_200_000,
-            iconName: "iphone.gen3.radiowaves.left.and.right",
+            iconName: "wallet.pass.fill",
             colorHex: "#D946EF",
             sortOrder: 2
         )

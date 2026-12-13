@@ -93,8 +93,8 @@ struct TransactionRowView: View {
 
             if transaction.type == .transfer {
                 HStack(spacing: 4) {
-                    Text("⇄")
-                        .font(AppTypography.caption)
+                    Image(systemName: "arrow.left.arrow.right")
+                        .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(AppColors.transfer)
                     MoneyText(
                         amount: transaction.amount,

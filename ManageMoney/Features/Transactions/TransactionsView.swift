@@ -135,8 +135,9 @@ struct TransactionsView: View {
                         HapticManager.selection()
                         showFilterSheet = true
                     } label: {
-                        Image(systemName: hasActiveFilter ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
-                            .font(.system(size: 17, weight: .medium))
+                        Image(systemName: "line.3.horizontal.decrease")
+                            .font(.system(size: 16, weight: .medium))
+                            .symbolRenderingMode(.hierarchical)
                             .foregroundStyle(hasActiveFilter ? AppColors.brandPrimary : AppColors.textPrimary)
                     }
                     .accessibilityLabel("Lọc giao dịch")

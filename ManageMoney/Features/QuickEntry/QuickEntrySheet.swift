@@ -268,15 +268,12 @@ struct QuickEntrySheet: View {
                             CategoryIconBadge(
                                 iconName: category.iconName,
                                 colorHex: category.colorHex,
-                                diameter: 48,
-                                iconSize: 22
-                            )
-                            .overlay(
-                                Circle()
-                                    .strokeBorder(isSelected ? AppColors.brandPrimary : .clear, lineWidth: 2.5)
+                                diameter: 40,
+                                iconSize: 23,
+                                tintColor: isSelected ? AppColors.brandPrimary : AppColors.textPrimary
                             )
                             Text(category.name)
-                                .font(AppTypography.caption)
+                                .font(isSelected ? AppTypography.caption.weight(.semibold) : AppTypography.caption)
                                 .foregroundStyle(isSelected ? AppColors.brandPrimary : AppColors.textSecondary)
                                 .lineLimit(1)
                         }
@@ -498,8 +495,19 @@ struct QuickEntrySheet: View {
             switch self {
             case .digit(let d): return d
             case .tripleZero: return "000"
-            case .backspace: return "⌫"
+            case .backspace: return ""
             case .op(let o): return o.rawValue
+            }
+        }
+
+        var sfSymbol: String? {
+            switch self {
+            case .backspace: return "delete.left"
+            case .op(.add): return "plus"
+            case .op(.subtract): return "minus"
+            case .op(.multiply): return "multiply"
+            case .op(.divide): return "divide"
+            default: return nil
             }
         }
 
@@ -523,9 +531,9 @@ struct QuickEntrySheet: View {
                     }
                 } label: {
                     Group {
-                        if key == .backspace {
-                            Image(systemName: "delete.left")
-                                .font(.system(size: 20, weight: .medium))
+                        if let symbol = key.sfSymbol {
+                            Image(systemName: symbol)
+                                .font(.system(size: 19, weight: .semibold))
                         } else {
                             Text(key.label)
                                 .font(.system(size: key == .tripleZero ? 18 : 22, weight: .semibold, design: .rounded))

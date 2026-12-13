@@ -181,40 +181,21 @@ struct MoneyText: View {
     }
 }
 
-// MARK: - Category Icon Badge (Liquid Glass Orb)
+// MARK: - Category Icon (Container-free Monochrome Adaptive SF Symbol)
 
 struct CategoryIconBadge: View {
-    @Environment(\.colorScheme) private var colorScheme
     let iconName: String
-    let colorHex: String
-    var diameter: CGFloat = 40
+    var colorHex: String = "" // Giữ tham số tương thích, icon hiển thị đơn màu theo giao diện sáng/tối
+    var diameter: CGFloat = 32
     var iconSize: CGFloat = 20
+    var tintColor: Color? = nil
 
     var body: some View {
-        ZStack {
-            Circle()
-                .fill(.ultraThinMaterial)
-                .frame(width: diameter, height: diameter)
-            Circle()
-                .fill(AppColors.categoryBackground(hex: colorHex, colorScheme: colorScheme))
-                .frame(width: diameter, height: diameter)
-            Circle()
-                .strokeBorder(
-                    LinearGradient(
-                        colors: [
-                            Color.white.opacity(colorScheme == .dark ? 0.28 : 0.85),
-                            Color(hex: colorHex).opacity(0.25)
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    lineWidth: 0.8
-                )
-                .frame(width: diameter, height: diameter)
-            Image(systemName: iconName)
-                .font(.system(size: iconSize, weight: .semibold))
-                .foregroundStyle(Color(hex: colorHex))
-        }
+        Image(systemName: iconName)
+            .font(.system(size: iconSize, weight: .medium))
+            .symbolRenderingMode(.monochrome)
+            .foregroundStyle(tintColor ?? AppColors.textPrimary)
+            .frame(width: diameter, height: diameter)
     }
 }
 

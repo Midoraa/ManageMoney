@@ -40,7 +40,7 @@
 - **Tương phản tối thiểu (WCAG AA):**
   - Chữ thường (`< 18pt`): Tỷ lệ tương phản tối thiểu **4.5 : 1**.
   - Chữ lớn (`≥ 18pt` hoặc `14pt Bold`) và Icon: Tối thiểu **3.0 : 1**.
-- **Quy tắc nền Icon danh mục:** Icon danh mục dùng màu gốc của danh mục (`100%`), nằm trên vòng tròn nền cùng màu với opacity **12% (Light Mode)** hoặc **20% (Dark Mode)**.
+- **Quy tắc Icon danh mục & ví (Container-free Monochrome):** Không bọc khung tròn hay nền màu sau icon. Toàn bộ icon hiển thị **đơn màu thích ứng tự động theo giao diện Sáng/Tối** (`AppColors.textPrimary` ở trạng thái thường, chuyển sang `AppColors.brandPrimary` khi được chọn) với `.symbolRenderingMode(.monochrome)`.
 - **Dark Mode:** Không bao giờ dùng nền `#FFFFFF` thuần hoặc đổ bóng đen trong Dark Mode. Sử dụng phân cấp nền (`#000000` → `#1C1C1E` → `#2C2C2E`) để tạo chiều sâu.
 
 ---

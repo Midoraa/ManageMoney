@@ -182,9 +182,9 @@ struct AddGoalSheet: View {
                             } label: {
                                 CategoryIconBadge(
                                     iconName: icon,
-                                    colorHex: iconName == icon ? "#2563EB" : "#6B7280",
-                                    diameter: 38,
-                                    iconSize: 18
+                                    diameter: 36,
+                                    iconSize: 20,
+                                    tintColor: iconName == icon ? AppColors.brandPrimary : AppColors.textSecondary
                                 )
                             }
                             .buttonStyle(.plain)

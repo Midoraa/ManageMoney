@@ -19,13 +19,13 @@ struct SettingsView: View {
                     Button {
                         showWallets = true
                     } label: {
-                        Label(appState.t("Quản lý Ví & Tài khoản", en: "Wallets & Accounts"), systemImage: "wallet.pass.fill")
+                        Label(appState.t("Quản lý Ví & Tài khoản", en: "Wallets & Accounts"), systemImage: "wallet.pass")
                     }
 
                     Button {
                         showCategories = true
                     } label: {
-                        Label(appState.t("Quản lý Danh mục", en: "Categories"), systemImage: "square.grid.2x2.fill")
+                        Label(appState.t("Quản lý Danh mục", en: "Categories"), systemImage: "square.grid.2x2")
                     }
 
                     Stepper(
@@ -52,12 +52,12 @@ struct SettingsView: View {
                             Text(mode.displayName(for: appState.language)).tag(mode)
                         }
                     } label: {
-                        Label(appState.t("Giao diện", en: "Appearance"), systemImage: "paintbrush.fill")
+                        Label(appState.t("Giao diện", en: "Appearance"), systemImage: "paintbrush")
                     }
 
                     Picker(selection: $bindableState.language) {
                         ForEach(AppLanguage.allCases) { lang in
-                            Text("\(lang.flag) \(lang.displayName)").tag(lang)
+                            Text(lang.displayName).tag(lang)
                         }
                     } label: {
                         Label(appState.t("Ngôn ngữ", en: "Language"), systemImage: "globe")
@@ -74,7 +74,7 @@ struct SettingsView: View {
                         }
                     }
                     HStack {
-                        Label(appState.t("Đồng bộ iCloud", en: "iCloud Sync"), systemImage: "icloud.fill")
+                        Label(appState.t("Đồng bộ iCloud", en: "iCloud Sync"), systemImage: "icloud")
                         Spacer()
                         Text(appState.t("Sẵn sàng (Offline-first)", en: "Ready (Offline-first)"))
                             .font(AppTypography.caption)
@@ -185,9 +185,9 @@ struct CategoryManagementView: View {
                                     } label: {
                                         CategoryIconBadge(
                                             iconName: icon,
-                                            colorHex: newIcon == icon ? newColor : "#6B7280",
-                                            diameter: 38,
-                                            iconSize: 16
+                                            diameter: 36,
+                                            iconSize: 18,
+                                            tintColor: newIcon == icon ? AppColors.brandPrimary : AppColors.textSecondary
                                         )
                                     }
                                     .buttonStyle(.plain)

@@ -83,29 +83,35 @@ struct DashboardView: View {
             .navigationTitle(greetingText)
             .navigationBarTitleDisplayMode(.large)
             .toolbar {
-                ToolbarItemGroup(placement: .topBarTrailing) {
+                ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         appState.togglePrivacyMode()
                     } label: {
-                        Image(systemName: appState.isPrivacyMode ? "eye.slash.fill" : "eye.fill")
-                            .font(.system(size: 18, weight: .medium))
-                            .foregroundStyle(AppColors.textSecondary)
-                            .frame(width: 44, height: 44)
-                            .contentShape(Rectangle())
+                        Image(systemName: appState.isPrivacyMode ? "eye.slash" : "eye")
+                            .font(.system(size: 16, weight: .medium))
+                            .symbolRenderingMode(.monochrome)
+                            .foregroundStyle(appState.isPrivacyMode ? AppColors.brandPrimary : AppColors.textPrimary)
                     }
-                    .accessibilityLabel(appState.isPrivacyMode ? "Hiện số dư" : "Ẩn số dư")
+                    .accessibilityLabel(appState.isPrivacyMode ? appState.t("Hiện số dư", en: "Show balances") : appState.t("Ẩn số dư", en: "Hide balances"))
+                }
 
+                #if compiler(>=6.2)
+                if #available(iOS 26.0, *) {
+                    ToolbarSpacer(.fixed, placement: .topBarTrailing)
+                }
+                #endif
+
+                ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         HapticManager.selection()
                         showSettingsSheet = true
                     } label: {
-                        Image(systemName: "gearshape.fill")
-                            .font(.system(size: 18, weight: .medium))
-                            .foregroundStyle(AppColors.textSecondary)
-                            .frame(width: 44, height: 44)
-                            .contentShape(Rectangle())
+                        Image(systemName: "gearshape")
+                            .font(.system(size: 16, weight: .medium))
+                            .symbolRenderingMode(.monochrome)
+                            .foregroundStyle(AppColors.textPrimary)
                     }
-                    .accessibilityLabel("Cài đặt")
+                    .accessibilityLabel(appState.t("Cài đặt", en: "Settings"))
                 }
             }
             .sheet(isPresented: $showWalletsSheet) {

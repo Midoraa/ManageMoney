@@ -24,7 +24,7 @@ enum WalletType: String, Codable, CaseIterable, Identifiable {
         switch self {
         case .cash: return "banknote.fill"
         case .bank: return "building.columns.fill"
-        case .ewallet: return "iphone.gen3.radiowaves.left.and.right"
+        case .ewallet: return "wallet.pass.fill"
         case .credit: return "creditcard.fill"
         case .savings: return "leaf.fill"
         }
@@ -99,13 +99,6 @@ enum AppLanguage: String, Codable, CaseIterable, Identifiable {
         }
     }
 
-    var flag: String {
-        switch self {
-        case .vietnamese: return "🇻🇳"
-        case .english: return "🇺🇸"
-        }
-    }
-
     var locale: Locale {
         switch self {
         case .vietnamese: return Locale(identifier: "vi_VN")
@@ -170,10 +163,10 @@ enum MainTab: Int, CaseIterable {
 
     var icon: String {
         switch self {
-        case .dashboard: return "house.fill"
+        case .dashboard: return "house"
         case .transactions: return "list.bullet.rectangle.portrait"
         case .budgets: return "chart.bar.doc.horizontal"
-        case .analytics: return "chart.pie.fill"
+        case .analytics: return "chart.pie"
         }
     }
 }
