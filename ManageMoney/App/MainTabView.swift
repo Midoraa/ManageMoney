@@ -5,20 +5,13 @@ struct MainTabView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(AppState.self) private var appState
 
-    private let quickAddTabTag = 99
-
-    private var tabSelection: Binding<Int> {
+    private var tabSelection: Binding<MainTab> {
         Binding(
-            get: { appState.selectedTab.rawValue },
-            set: { newValue in
-                if newValue == quickAddTabTag {
-                    HapticManager.mediumImpact()
-                    appState.showingQuickEntry = true
-                } else if let tab = MainTab(rawValue: newValue) {
-                    if appState.selectedTab != tab {
-                        HapticManager.selection()
-                        appState.selectedTab = tab
-                    }
+            get: { appState.selectedTab },
+            set: { newTab in
+                if appState.selectedTab != newTab {
+                    HapticManager.selection()
+                    appState.selectedTab = newTab
                 }
             }
         )
@@ -32,31 +25,25 @@ struct MainTabView: View {
                 .tabItem {
                     Label(MainTab.dashboard.title(for: appState.language), systemImage: MainTab.dashboard.icon)
                 }
-                .tag(MainTab.dashboard.rawValue)
+                .tag(MainTab.dashboard)
 
             TransactionsView()
                 .tabItem {
                     Label(MainTab.transactions.title(for: appState.language), systemImage: MainTab.transactions.icon)
                 }
-                .tag(MainTab.transactions.rawValue)
-
-            Color.clear
-                .tabItem {
-                    Label(appState.t("Thêm", en: "Add"), systemImage: "plus.circle")
-                }
-                .tag(quickAddTabTag)
+                .tag(MainTab.transactions)
 
             BudgetsTabView()
                 .tabItem {
                     Label(MainTab.budgets.title(for: appState.language), systemImage: MainTab.budgets.icon)
                 }
-                .tag(MainTab.budgets.rawValue)
+                .tag(MainTab.budgets)
 
             AnalyticsView()
                 .tabItem {
                     Label(MainTab.analytics.title(for: appState.language), systemImage: MainTab.analytics.icon)
                 }
-                .tag(MainTab.analytics.rawValue)
+                .tag(MainTab.analytics)
         }
         .tint(AppColors.brandPrimary)
         .overlay(alignment: .top) {

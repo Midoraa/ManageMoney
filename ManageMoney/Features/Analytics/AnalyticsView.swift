@@ -27,6 +27,7 @@ struct AnalyticsView: View {
     }
 
     @Environment(AppState.self) private var appState
+    @Environment(\.colorScheme) private var colorScheme
     @Query(sort: \Transaction.date, order: .reverse) private var transactions: [Transaction]
 
     @State private var selectedRange: ReportRange = .month
@@ -282,6 +283,9 @@ struct AnalyticsView: View {
                 }
             }
             .background(LiquidBackdropView())
+            .withQuickAddAction {
+                appState.showingQuickEntry = true
+            }
             .navigationTitle(appState.t("Báo cáo", en: "Reports"))
             .navigationBarTitleDisplayMode(.large)
             .toolbar {
@@ -356,12 +360,14 @@ struct AnalyticsView: View {
                                 CategoryIconBadge(
                                     iconName: slice.iconName,
                                     colorHex: slice.colorHex,
-                                    diameter: 28,
-                                    iconSize: 18
+                                    diameter: 32,
+                                    iconSize: 16
                                 )
-                                Circle()
-                                    .fill(Color(hex: slice.colorHex))
-                                    .frame(width: 6, height: 6)
+                                if colorScheme == .dark {
+                                    Circle()
+                                        .fill(Color(hex: slice.colorHex))
+                                        .frame(width: 6, height: 6)
+                                }
                                 Text(slice.name)
                                     .font(AppTypography.body)
                                     .foregroundStyle(AppColors.textPrimary)

@@ -62,6 +62,9 @@ struct BudgetsTabView: View {
                 }
             }
             .background(LiquidBackdropView())
+            .withQuickAddAction {
+                appState.showingQuickEntry = true
+            }
             .navigationTitle(appState.t("Kế hoạch tài chính", en: "Financial Plan"))
             .navigationBarTitleDisplayMode(.large)
             .toolbar {

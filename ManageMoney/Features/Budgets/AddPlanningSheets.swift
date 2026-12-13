@@ -150,6 +150,7 @@ struct AddRecurringSheet: View {
 struct AddGoalSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.colorScheme) private var colorScheme
 
     @State private var name = ""
     @State private var targetText = ""
@@ -180,12 +181,22 @@ struct AddGoalSheet: View {
                                 HapticManager.selection()
                                 iconName = icon
                             } label: {
+                                let isSelected = iconName == icon
                                 CategoryIconBadge(
                                     iconName: icon,
-                                    diameter: 36,
-                                    iconSize: 20,
-                                    tintColor: iconName == icon ? AppColors.brandPrimary : AppColors.textSecondary
+                                    colorHex: colorHex,
+                                    diameter: 38,
+                                    iconSize: 19,
+                                    tintColor: colorScheme == .dark
+                                        ? (isSelected ? AppColors.brandPrimary : AppColors.textSecondary)
+                                        : (isSelected ? nil : AppColors.textSecondary)
                                 )
+                                .overlay {
+                                    if colorScheme == .light && isSelected {
+                                        Circle()
+                                            .strokeBorder(AppColors.brandPrimary, lineWidth: 2)
+                                    }
+                                }
                             }
                             .buttonStyle(.plain)
                         }

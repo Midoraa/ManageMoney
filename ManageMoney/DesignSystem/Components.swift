@@ -75,6 +75,24 @@ struct LiquidGlassModifier<S: InsettableShape>: ViewModifier {
     var showShadow: Bool = true
 
     func body(content: Content) -> some View {
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) {
+            if let tint {
+                content
+                    .glassEffect(.regular.tint(tint.opacity(colorScheme == .dark ? 0.16 : 0.08)), in: shape)
+            } else {
+                content
+                    .glassEffect(.regular, in: shape)
+            }
+        } else {
+            fallbackGlassBody(content)
+        }
+        #else
+        fallbackGlassBody(content)
+        #endif
+    }
+
+    private func fallbackGlassBody(_ content: Content) -> some View {
         content
             .background {
                 ZStack {
@@ -181,21 +199,63 @@ struct MoneyText: View {
     }
 }
 
-// MARK: - Category Icon (Container-free Monochrome Adaptive SF Symbol)
+// MARK: - Category Icon (Light Mode: Tinted Liquid Glass Orb · Dark Mode: Container-free Monochrome)
 
 struct CategoryIconBadge: View {
     let iconName: String
-    var colorHex: String = "" // Giữ tham số tương thích, icon hiển thị đơn màu theo giao diện sáng/tối
-    var diameter: CGFloat = 32
-    var iconSize: CGFloat = 20
+    var colorHex: String = "#2563EB"
+    var diameter: CGFloat = 40
+    var iconSize: CGFloat = 18
     var tintColor: Color? = nil
+    @Environment(\.colorScheme) private var colorScheme
+
+    private var lightAccentColor: Color {
+        if let tintColor {
+            return tintColor
+        }
+        return colorHex.isEmpty ? AppColors.brandPrimary : Color(hex: colorHex)
+    }
+
+    private var lightContainerFill: Color {
+        if let tintColor {
+            return tintColor.opacity(0.14)
+        }
+        let resolvedHex = colorHex.isEmpty ? "#2563EB" : colorHex
+        return AppColors.categoryBackground(hex: resolvedHex, colorScheme: .light)
+    }
 
     var body: some View {
-        Image(systemName: iconName)
-            .font(.system(size: iconSize, weight: .medium))
-            .symbolRenderingMode(.monochrome)
-            .foregroundStyle(tintColor ?? AppColors.textPrimary)
+        if colorScheme == .dark {
+            // Dark Mode: giữ icon đơn sắc không container, thích ứng nền tối
+            Image(systemName: iconName)
+                .font(.system(size: iconSize, weight: .medium))
+                .symbolRenderingMode(.monochrome)
+                .foregroundStyle(tintColor ?? AppColors.textPrimary)
+                .frame(width: diameter, height: diameter)
+        } else {
+            // Light Mode: giữ container tròn kính mờ với màu danh mục như ban đầu
+            let fittedIconSize = min(iconSize, diameter * 0.48)
+            ZStack {
+                Circle()
+                    .fill(.ultraThinMaterial)
+                Circle()
+                    .fill(lightContainerFill)
+                Circle()
+                    .strokeBorder(
+                        LinearGradient(
+                            colors: [Color.white.opacity(0.85), Color.white.opacity(0.22)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: 0.75
+                    )
+                Image(systemName: iconName)
+                    .font(.system(size: fittedIconSize, weight: .semibold))
+                    .symbolRenderingMode(.hierarchical)
+                    .foregroundStyle(lightAccentColor)
+            }
             .frame(width: diameter, height: diameter)
+        }
     }
 }
 
@@ -225,19 +285,19 @@ struct PrimaryButtonStyle: ButtonStyle {
                 endPoint: .bottomTrailing
             )
         )
-        .clipShape(RoundedRectangle(cornerRadius: AppRadius.button, style: .continuous))
+        .clipShape(Capsule())
         .overlay(
-            RoundedRectangle(cornerRadius: AppRadius.button, style: .continuous)
+            Capsule()
                 .strokeBorder(
                     LinearGradient(
-                        colors: [Color.white.opacity(0.6), Color.white.opacity(0.1)],
+                        colors: [Color.white.opacity(0.55), Color.white.opacity(0.1)],
                         startPoint: .top,
                         endPoint: .bottom
                     ),
-                    lineWidth: 1
+                    lineWidth: 0.8
                 )
         )
-        .shadow(color: AppColors.brandPrimary.opacity(0.32), radius: 12, x: 0, y: 6)
+        .shadow(color: AppColors.brandPrimary.opacity(0.28), radius: 10, x: 0, y: 5)
         .scaleEffect(configuration.isPressed ? 0.97 : 1.0)
         .opacity(!isEnabled ? 0.4 : (configuration.isPressed ? 0.88 : 1.0))
         .animation(AppAnimation.quickSpring, value: configuration.isPressed)
@@ -253,7 +313,7 @@ struct SecondaryButtonStyle: ButtonStyle {
             .foregroundStyle(AppColors.brandPrimary)
             .frame(maxWidth: .infinity)
             .frame(height: 48)
-            .liquidGlass(cornerRadius: AppRadius.button, material: .thinMaterial, tint: AppColors.brandPrimary, showShadow: false)
+            .liquidGlassCapsule(material: .thinMaterial, tint: AppColors.brandPrimary, showShadow: false)
             .scaleEffect(configuration.isPressed ? 0.97 : 1.0)
             .opacity(!isEnabled ? 0.4 : (configuration.isPressed ? 0.85 : 1.0))
             .animation(AppAnimation.quickSpring, value: configuration.isPressed)
@@ -376,25 +436,90 @@ struct UndoToastView: View {
     }
 }
 
-// MARK: - Bottom Sheet Presentation Modifiers (§4.2 & §6.6)
+// MARK: - Standalone Liquid Glass Quick Add (+) Action Button
+
+struct QuickAddFloatingButton: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button {
+            HapticManager.mediumImpact()
+            action()
+        } label: {
+            #if compiler(>=6.2)
+            if #available(iOS 26.0, *) {
+                Image(systemName: "plus")
+                    .font(.system(size: 22, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 56, height: 56)
+                    .glassEffect(.regular.tint(AppColors.brandPrimary).interactive(), in: .circle)
+            } else {
+                fallbackOrbLabel
+            }
+            #else
+            fallbackOrbLabel
+            #endif
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Thêm giao dịch nhanh")
+    }
+
+    private var fallbackOrbLabel: some View {
+        Image(systemName: "plus")
+            .font(.system(size: 22, weight: .semibold))
+            .foregroundStyle(.white)
+            .frame(width: 56, height: 56)
+            .background(
+                LinearGradient(
+                    colors: [Color(hex: "#3B82F6"), Color(hex: "#1D4ED8")],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                ),
+                in: Circle()
+            )
+            .overlay(
+                Circle()
+                    .strokeBorder(
+                        LinearGradient(
+                            colors: [Color.white.opacity(0.65), Color.white.opacity(0.12)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: 1
+                    )
+            )
+            .shadow(color: AppColors.brandPrimary.opacity(0.35), radius: 12, x: 0, y: 6)
+    }
+}
 
 extension View {
-    /// Bottom sheet chuẩn cho nội dung gọn/vừa: mở mặc định 1/2 màn hình (.medium), cho phép kéo lên .large
+    /// Đặt nút hành động (+) tách biệt ở góc dưới phải, tự động nằm trên Tab Bar & Search Bar của Apple mà không đè nội dung
+    func withQuickAddAction(action: @escaping () -> Void) -> some View {
+        self.safeAreaInset(edge: .bottom, alignment: .trailing, spacing: 0) {
+            QuickAddFloatingButton(action: action)
+                .padding(.trailing, AppSpacing.md)
+                .padding(.bottom, AppSpacing.sm)
+        }
+    }
+}
+
+// MARK: - Apple Native Bottom Sheet Presentation Modifiers (§4.2 & §6.6)
+
+extension View {
+    /// Bottom sheet gốc của Apple cho nội dung gọn/vừa: mặc định 1/2 màn hình (.medium), kéo mở rộng (.large), giữ nguyên Liquid Glass & bo góc đồng tâm chuẩn hệ thống
     func compactBottomSheet() -> some View {
         self
             .presentationDetents([.medium, .large])
             .presentationDragIndicator(.visible)
-            .presentationCornerRadius(AppRadius.sheet)
-            .presentationBackground(.ultraThinMaterial)
+            .presentationContentInteraction(.scrolls)
     }
 
-    /// Bottom sheet cho màn hình nội dung dày (Quick Entry, Cài đặt, Danh sách dài)
+    /// Bottom sheet gốc của Apple cho nội dung dày (Quick Entry, Cài đặt, Danh mục)
     func fullBottomSheet() -> some View {
         self
             .presentationDetents([.large])
             .presentationDragIndicator(.visible)
-            .presentationCornerRadius(AppRadius.sheet)
-            .presentationBackground(.ultraThinMaterial)
+            .presentationContentInteraction(.scrolls)
     }
 }
 

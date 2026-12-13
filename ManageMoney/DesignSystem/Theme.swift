@@ -132,14 +132,14 @@ enum AppSpacing {
     static let xxl: CGFloat = 32
 }
 
-// MARK: - Corner Radius Tokens (Concentric Squircle — §4.2)
+// MARK: - Corner Radius Tokens (Apple iOS 26 Concentric Squircle — §4.2)
 
 enum AppRadius {
-    static let sheet: CGFloat = 28
-    static let card: CGFloat = 22
-    static let button: CGFloat = 16
-    static let numpadKey: CGFloat = 14
-    static let miniCard: CGFloat = 16
+    static let sheet: CGFloat = 32      // Tham chiếu (native sheet tự tính concentric theo thiết bị)
+    static let card: CGFloat = 26       // Chuẩn card/container đồng tâm Apple iOS 26
+    static let button: CGFloat = 999    // Capsule chuẩn CTA Liquid Glass iOS 26
+    static let numpadKey: CGFloat = 16  // Phím số đồng tâm gọn trong sheet
+    static let miniCard: CGFloat = 20   // Thẻ ví mini & ô tóm tắt
     static let badge: CGFloat = 10
     static let pill: CGFloat = 999
 }

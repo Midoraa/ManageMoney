@@ -80,6 +80,9 @@ struct DashboardView: View {
                 }
             }
             .background(LiquidBackdropView())
+            .withQuickAddAction {
+                appState.showingQuickEntry = true
+            }
             .navigationTitle(greetingText)
             .navigationBarTitleDisplayMode(.large)
             .toolbar {
@@ -248,7 +251,7 @@ struct DashboardView: View {
                             }
                             .padding(AppSpacing.sm)
                             .frame(width: 146, alignment: .leading)
-                            .liquidGlass(cornerRadius: AppRadius.card, material: .ultraThinMaterial, showShadow: false)
+                            .liquidGlass(cornerRadius: AppRadius.miniCard, material: .ultraThinMaterial, showShadow: false)
                         }
                         .buttonStyle(.plain)
                     }

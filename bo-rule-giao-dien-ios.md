@@ -40,7 +40,9 @@
 - **Tương phản tối thiểu (WCAG AA):**
   - Chữ thường (`< 18pt`): Tỷ lệ tương phản tối thiểu **4.5 : 1**.
   - Chữ lớn (`≥ 18pt` hoặc `14pt Bold`) và Icon: Tối thiểu **3.0 : 1**.
-- **Quy tắc Icon danh mục & ví (Container-free Monochrome):** Không bọc khung tròn hay nền màu sau icon. Toàn bộ icon hiển thị **đơn màu thích ứng tự động theo giao diện Sáng/Tối** (`AppColors.textPrimary` ở trạng thái thường, chuyển sang `AppColors.brandPrimary` khi được chọn) với `.symbolRenderingMode(.monochrome)`.
+- **Quy tắc Icon danh mục & ví (Adaptive Light / Dark):**
+  - **Light Mode:** Giữ container hình tròn kính mờ (`ultraThinMaterial` + nền màu danh mục độ mờ `14%` + viền sáng khúc xạ nhẹ) cùng SF Symbol màu danh mục (`.hierarchical`), kèm vòng chọn xanh dương khi được chọn.
+  - **Dark Mode:** Bỏ container, hiển thị SF Symbol đơn sắc không nền thích ứng tự động (`AppColors.textPrimary` ở trạng thái thường, `AppColors.brandPrimary` khi được chọn) với `.symbolRenderingMode(.monochrome)`.
 - **Dark Mode:** Không bao giờ dùng nền `#FFFFFF` thuần hoặc đổ bóng đen trong Dark Mode. Sử dụng phân cấp nền (`#000000` → `#1C1C1E` → `#2C2C2E`) để tạo chiều sâu.
 
 ---
@@ -96,23 +98,22 @@ Mọi padding, margin và gap phải là bội số của `4pt` (trừ đường
 ### 4.2. Quy tắc Bo góc (Corner Radius) — Chuẩn Concentric
 Áp dụng công thức đồng tâm: `innerRadius = max(outerRadius - padding, 6pt)` và dùng `.continuous` (squircle chuẩn Apple).
 
-| Thành phần | Corner Radius |
+| Thành phần | Corner Radius (Apple iOS 26 Concentric) |
 | :--- | :--- |
-| Modal Sheet (góc trên) | `24 pt` – `28 pt` |
-| Card chính (Tổng quan, Ngân sách, Báo cáo) | `16 pt` – `20 pt` |
-| Nút bấm chính (CTA Button), Ô nhập liệu (TextField) | `12 pt` – `14 pt` |
-| Phím trên bàn phím số (Numpad Key) | `12 pt` |
-| Thẻ Ví mini, Badge vuông | `10 pt` – `12 pt` |
-| Tag Chip, Segmented Control, Progress Bar, Icon tròn | `999 pt` (Capsule / Circle) |
+| Bottom Sheet (gốc Apple) | Tự động đồng tâm theo thiết bị (không ghi đè `.presentationCornerRadius`) |
+| Card chính (Tổng quan, Ngân sách, Báo cáo) | `26 pt` (`.continuous`) |
+| Thẻ Ví mini, Ô tóm tắt | `20 pt` (`.continuous`) |
+| Phím trên bàn phím số (Numpad Key) | `16 pt` (`.continuous`) |
+| Ô ngày trên Lịch Heatmap | `12 pt` (`.continuous`) |
+| Nút bấm chính / phụ (CTA), Tag Chip, Progress Bar | `999 pt` (`Capsule`) |
 
 ### 4.3. Chất liệu Liquid Glass, Viền khúc xạ & Độ sâu (Liquid Glass & Elevation)
 - **Nền môi trường (Ambient Liquid Backdrop):** Mọi màn hình chính dùng nền `LiquidBackdropView` với các vùng sáng tỏa tròn siêu dịu (xanh dương, xanh ngọc, tím nhạt) ở độ mờ thấp (`8%–24%`, blur `40pt`) để lớp kính phía trên thể hiện rõ độ trong suốt và chiều sâu.
-- **Bề mặt kính mờ (`liquidGlass` / `liquidGlassCapsule`):**
-  - Sử dụng vật liệu gốc SwiftUI (`.ultraThinMaterial`, `.thinMaterial`, `.regularMaterial`) kết hợp viền khúc xạ ánh sáng (`glassRimGradient`: sáng ở góc trên-trái, dịu ở giữa, phản chiếu nhẹ ở góc dưới-phải, độ dày `1pt`).
-  - Bo góc mềm hơn theo tinh thần Liquid Glass: Card `22pt`, Button `16pt`, Sheet `28pt`, Capsule `999pt`.
-- **Thanh điều hướng nổi (Floating Liquid Glass Tab Bar):**
-  - 4 tab chính nằm trong **viên thuốc kính nổi (Floating Glass Capsule)** tách khỏi cạnh dưới màn hình, có chỉ báo viên thuốc trượt mượt (`matchedGeometryEffect`) phía sau tab đang chọn.
-  - Nút thêm nhanh `+` tách riêng thành **nút tròn kính nổi (Floating Glass Orb `58×58pt`)** ở góc dưới bên phải (vùng ngón cái), dùng dải màu brand bóng kèm viền sáng phía trên.
+- **Bề mặt kính Liquid Glass (`liquidGlass` / `liquidGlassCapsule`):**
+  - Trên **iOS 26+**, sử dụng API gốc **`.glassEffect(.regular, in: shape)`** (và `.glassEffect(.regular.tint(...), in: shape)` khi có màu nhấn) để có hiệu ứng khúc xạ phần cứng chuẩn Apple. Trên iOS 17–18 tự động fallback sang `.ultraThinMaterial` + viền khúc xạ `glassRimGradient`.
+  - **Bottom Sheet gốc Apple:** Không ghi đè `.presentationBackground` hay `.presentationCornerRadius` và không đặt nền đục đè lên nội dung Sheet; dùng `.presentationDetents` + `.presentationDragIndicator(.visible)` + `.presentationContentInteraction(.scrolls)` để thừa hưởng trọn vẹn chất liệu Liquid Glass và bo góc đồng tâm của iOS.
+- **Thanh điều hướng (Native Apple `TabView`):**
+  - Sử dụng `TabView` gốc của Apple để iOS 26 tự động render Floating Liquid Glass Tab Bar và tách biệt hoàn toàn với `.searchable` mà không đè nội dung.
 
 ### 4.4. Quy Tắc Thích Ứng Màn Hình Gập (Foldable & Multi-Window Adaptive Layout)
 - **Ngưỡng chuyển bố cục (`AdaptiveBreakpoint.expandedWidth = 600 pt` hoặc `horizontalSizeClass == .regular`):**

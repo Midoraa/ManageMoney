@@ -113,6 +113,9 @@ struct TransactionsView: View {
                 }
             }
             .background(LiquidBackdropView())
+            .withQuickAddAction {
+                appState.showingQuickEntry = true
+            }
             .navigationTitle(appState.t("Sổ thu chi", en: "Transactions"))
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $searchText, prompt: appState.t("Tìm ghi chú, danh mục, ví, #thẻ...", en: "Search notes, categories, wallets, #tags..."))

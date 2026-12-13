@@ -182,7 +182,7 @@ struct CalendarHeatmapView: View {
                     ? AppColors.brandPrimary
                     : (spent > 0 ? AppColors.expense.opacity(0.08) : Color.clear)
             )
-            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             .opacity(inCurrentMonth ? 1.0 : 0.35)
         }
         .buttonStyle(.plain)

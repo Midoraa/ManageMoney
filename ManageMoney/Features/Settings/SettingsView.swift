@@ -121,6 +121,7 @@ struct SettingsView: View {
 struct CategoryManagementView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.colorScheme) private var colorScheme
     @Query(sort: \Category.sortOrder) private var categories: [Category]
 
     @State private var selectedType: TransactionType = .expense
@@ -183,12 +184,22 @@ struct CategoryManagementView: View {
                                     Button {
                                         newIcon = icon
                                     } label: {
+                                        let isSelected = newIcon == icon
                                         CategoryIconBadge(
                                             iconName: icon,
-                                            diameter: 36,
+                                            colorHex: newColor,
+                                            diameter: 38,
                                             iconSize: 18,
-                                            tintColor: newIcon == icon ? AppColors.brandPrimary : AppColors.textSecondary
+                                            tintColor: colorScheme == .dark
+                                                ? (isSelected ? AppColors.brandPrimary : AppColors.textSecondary)
+                                                : (isSelected ? nil : AppColors.textSecondary)
                                         )
+                                        .overlay {
+                                            if colorScheme == .light && isSelected {
+                                                Circle()
+                                                    .strokeBorder(AppColors.brandPrimary, lineWidth: 2)
+                                            }
+                                        }
                                     }
                                     .buttonStyle(.plain)
                                 }

@@ -5,6 +5,7 @@ import SwiftUI
 struct QuickEntrySheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(AppState.self) private var appState
 
     @Query(sort: \Wallet.sortOrder) private var allWallets: [Wallet]
@@ -91,7 +92,6 @@ struct QuickEntrySheet: View {
                         .frame(width: min(max(metrics.width * 0.44, 320), 420))
                     }
                 }
-                .background(LiquidBackdropView())
             } else {
                 // Bố cục 1 cột dọc + bàn phím số sticky đáy khi gập gọn
                 VStack(spacing: 0) {
@@ -120,7 +120,6 @@ struct QuickEntrySheet: View {
                     .scrollBounceBehavior(.basedOnSize)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(LiquidBackdropView())
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     numpadSection
                 }
@@ -268,10 +267,18 @@ struct QuickEntrySheet: View {
                             CategoryIconBadge(
                                 iconName: category.iconName,
                                 colorHex: category.colorHex,
-                                diameter: 40,
-                                iconSize: 23,
-                                tintColor: isSelected ? AppColors.brandPrimary : AppColors.textPrimary
+                                diameter: 42,
+                                iconSize: 21,
+                                tintColor: colorScheme == .dark
+                                    ? (isSelected ? AppColors.brandPrimary : AppColors.textPrimary)
+                                    : nil
                             )
+                            .overlay {
+                                if colorScheme == .light && isSelected {
+                                    Circle()
+                                        .strokeBorder(AppColors.brandPrimary, lineWidth: 2)
+                                }
+                            }
                             Text(category.name)
                                 .font(isSelected ? AppTypography.caption.weight(.semibold) : AppTypography.caption)
                                 .foregroundStyle(isSelected ? AppColors.brandPrimary : AppColors.textSecondary)
@@ -475,11 +482,11 @@ struct QuickEntrySheet: View {
         .padding(.bottom, AppSpacing.sm)
         .background(
             Rectangle()
-                .fill(.regularMaterial)
+                .fill(.ultraThinMaterial)
                 .overlay(alignment: .top) {
                     Rectangle()
-                        .fill(AppColors.borderElevatedDark)
-                        .frame(height: 0.75)
+                        .fill(AppColors.borderSubtle)
+                        .frame(height: 0.5)
                 }
                 .ignoresSafeArea(edges: .bottom)
         )
